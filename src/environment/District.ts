@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import { Builder, Tint, BoxOpt } from './Builder';
 import { P } from './Props';
 const HPI = Math.PI / 2;
-interface Style { lay: string; tint: Tint; fh: number; bay: number; lit: number; band?: Tint; det?: number }
-const STY: Style[] = [
+export interface Style { lay: string; tint: Tint; fh: number; bay: number; lit: number; band?: Tint; det?: number }
+export const STY: Style[] = [
   { lay: 'facadetile', tint: [0.72, 0.68, 0.6], fh: 2.9, bay: 2.9, lit: 0.5, band: [0.6, 0.57, 0.5] }, { lay: 'paint', tint: [0.62, 0.56, 0.44], fh: 2.9, bay: 3.2, lit: 0.45 }, { lay: 'mosaic', tint: [0.45, 0.56, 0.54], fh: 2.8, bay: 2.7, lit: 0.5, band: [0.55, 0.55, 0.52] },
   { lay: 'streaked', tint: [0.62, 0.6, 0.57], fh: 3, bay: 3, lit: 0.4 }, { lay: 'mosaic', tint: [0.7, 0.52, 0.46], fh: 2.9, bay: 3, lit: 0.48 }, { lay: 'plaster', tint: [0.5, 0.52, 0.5], fh: 2.9, bay: 2.8, lit: 0.42, band: [0.4, 0.42, 0.42] },
 ];
 /** Apartment-block facade in local space: x along the wall, y up, +z out. Windows are recessed, with the clutter that grows on them. */
-function facade(b: Builder, w: number, y0: number, y1: number, s: Style) {
+export function facade(b: Builder, w: number, y0: number, y1: number, s: Style) {
   const r = b.rng, n = Math.max(1, Math.round(w / s.bay)), bw = w / n, o: BoxOpt = { lay: s.lay, tint: s.tint }, rows = Math.max(1, Math.floor((y1 - y0) / s.fh)), rec = 0.2;
   const cageC = r.next(); const kinds = [...Array(n)].map(() => r.next());
   for (let f = 0; f < rows; f++) {
@@ -28,9 +28,9 @@ function facade(b: Builder, w: number, y0: number, y1: number, s: Style) {
   const top = y0 + rows * s.fh; if (top < y1) b.q([0, top, 0], [w, top, 0], [w, y1, 0], [0, y1, 0], o); b.box(-0.05, y1, -0.3, w + 0.05, y1 + 0.9, 0.08, { lay: 'concrete', tint: s.tint });
   for (let i = 1; i < n; i++) if (r.chance(0.4)) P.pipe(b, i * bw + r.f(-0.1, 0.1), y0, y1, 0.07, r.f(0.04, 0.075), r.pick<Tint>([[0.62, 0.6, 0.55], [0.45, 0.35, 0.3], [0.4, 0.45, 0.42]]));
 }
-type Shop = { z: number; w: number; sign?: string; kind: 'open' | 'glass' | 'shut' | 'none' | 'stair'; v?: string; vy?: number; aw?: Tint; light?: number };
+export type Shop = { z: number; w: number; sign?: string; kind: 'open' | 'glass' | 'shut' | 'none' | 'stair'; v?: string; vy?: number; aw?: Tint; light?: number };
 /** ground-floor shop bays in the same local frame as `facade` */
-function shops(b: Builder, w: number, h: number, list: Shop[], lay = 'glaze', tint: Tint = [0.6, 0.62, 0.6], back = true) {
+export function shops(b: Builder, w: number, h: number, list: Shop[], lay = 'glaze', tint: Tint = [0.6, 0.62, 0.6], back = true) {
   const r = b.rng; let prev = 0; const pier = (a, c, y0 = 0.15) => { if (c - a > 0.02) b.box(a, y0, -0.35, c, h, 0, { lay, tint, skip: 'bd' }); };
   for (const s of list) {
     const a = s.z + 0.18, c = s.z + s.w - 0.18, H = Math.min(h, 2.95), D = 4; pier(prev, a); prev = c; b.box(a, H, -0.3, c, h, 0, { lay, tint, skip: 'b' });
@@ -48,12 +48,12 @@ function shops(b: Builder, w: number, h: number, list: Shop[], lay = 'glaze', ti
   pier(prev, w);
 }
 /** solid tower with facades on the listed sides */
-function tower(b: Builder, x0, z0, x1, z1, y0, y1, st: Style, sides: string, roof = true) { b.solid(x0, y0, z0, x1, y1, z1); const plain: BoxOpt = { lay: 'streaked', tint: [st.tint[0] * 0.8, st.tint[1] * 0.8, st.tint[2] * 0.8] };
+export function tower(b: Builder, x0, z0, x1, z1, y0, y1, st: Style, sides: string, roof = true) { b.solid(x0, y0, z0, x1, y1, z1); const plain: BoxOpt = { lay: 'streaked', tint: [st.tint[0] * 0.8, st.tint[1] * 0.8, st.tint[2] * 0.8] };
   const S: Record<string, [number, number, number, number]> = { e: [x1, z1, HPI, z1 - z0], w: [x0, z0, -HPI, z1 - z0], s: [x0, z1, 0, x1 - x0], n: [x1, z0, Math.PI, x1 - x0] }; for (const k of 'ewsn') { const [x, z, yaw, w] = S[k]; b.at(x, 0, z, yaw, () => { if (sides.includes(k)) facade(b, w, y0, y1, st); else if (sides.includes(k.toUpperCase())) b.q([0, y0, 0], [w, y0, 0], [w, y1, 0], [0, y1, 0], plain); }); }
   if (roof) { b.q([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], { lay: 'concrete' }); for (let i = 0; i < 3; i++) { const x = b.rng.f(x0 + 2, x1 - 3), z = b.rng.f(z0 + 1, z1 - 3); b.box(x, y1, z, x + b.rng.f(1.5, 3), y1 + b.rng.f(1.5, 3.5), z + 2, { lay: 'streaked', tint: [0.6, 0.6, 0.6] }); } } }
-interface Door { side: 'n' | 's' | 'e' | 'w'; a: number; b: number; h?: number }
+export interface Door { side: 'n' | 's' | 'e' | 'w'; a: number; b: number; h?: number }
 /** walkable room with door openings; collider and light occluder per wall piece */
-function room(b: Builder, x0, z0, x1, z1, y, h, fl: BoxOpt, wl: BoxOpt, cl: BoxOpt, doors: Door[], dado?: BoxOpt) {
+export function room(b: Builder, x0, z0, x1, z1, y, h, fl: BoxOpt, wl: BoxOpt, cl: BoxOpt, doors: Door[], dado?: BoxOpt) {
   b.q([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], fl); b.q([x0, y + h, z0], [x1, y + h, z0], [x1, y + h, z1], [x0, y + h, z1], cl); b.solid(x0, y + h, z0, x1, y + h + 0.25, z1); const t = 0.12;
   const wall = (side: string, L: number, at: () => [number, number, number]) => { const [px, pz, yaw] = at(); b.at(px, 0, pz, yaw, () => { const ds = doors.filter((d) => d.side == side).sort((p, q) => p.a - q.a); let c = 0; const seg = (a, e, y0, y1, o) => { if (e - a < 0.01) return; b.q([a, y0, 0], [e, y0, 0], [e, y1, 0], [a, y1, 0], o); }; const piece = (a, e) => { if (e - a < 0.01) return; if (dado) { seg(a, e, y, y + 1.15, dado); b.box(a, y + 1.15, 0, e, y + 1.2, 0.02, { ...dado, skip: 'b' }); seg(a, e, y + 1.2, y + h, wl); } else seg(a, e, y, y + h, wl); b.solid(a, y - 0.2, -t, e, y + h, 0); };
     for (const d of ds) { piece(c, d.a); const dh = d.h ?? 2.3; seg(d.a, d.b, y + dh, y + h, wl); b.solid(d.a, y + dh, -t, d.b, y + h, 0); const f: BoxOpt = { lay: 'brushed', tint: [0.45, 0.45, 0.45], wet: 0 }; b.box(d.a - 0.05, y, -0.3, d.a + 0.02, y + dh, 0.03, f); b.box(d.b - 0.02, y, -0.3, d.b + 0.05, y + dh, 0.03, f); b.box(d.a, y + dh - 0.04, -0.3, d.b, y + dh + 0.05, 0.03, f); b.q([d.a, y + 0.005, 0], [d.b, y + 0.005, 0], [d.b, y + 0.005, -0.36], [d.a, y + 0.005, -0.36], fl); c = d.b; } piece(c, L); }); };
@@ -61,7 +61,7 @@ function room(b: Builder, x0, z0, x1, z1, y, h, fl: BoxOpt, wl: BoxOpt, cl: BoxO
   wall('n', x1 - x0, () => [x0, z0, 0]); wall('s', x1 - x0, () => [x1, z1, Math.PI]); wall('w', z1 - z0, () => [x0, z1, HPI]); wall('e', z1 - z0, () => [x1, z0, -HPI]);
 }
 export interface Spot { p: THREE.Vector3; yaw: number; act: string; tag?: string }
-export interface District { spots: Spot[]; pois: Record<string, THREE.Vector3>; parked: { x: number; z: number; yaw: number; kind: string }[]; rooms: { name: string; box: THREE.Box3; echo: number; amb: string }[] }
+export interface District { spots: Spot[]; pois: Record<string, THREE.Vector3>; parked: { x: number; z: number; yaw: number; kind: string; color?: number }[]; rooms: { name: string; box: THREE.Box3; echo: number; amb: string }[] }
 export function buildDistrict(b: Builder): District {
   const r = b.rng, spots: Spot[] = [], pois: Record<string, THREE.Vector3> = {}, v = (x, y, z) => new THREE.Vector3(x, y, z), G: BoxOpt = { kind: 'ground' }; const spot = (x, z, yaw, act, y = 0.15, tag?) => spots.push({ p: v(x, y, z), yaw, act, tag });
   // ---------- ground ----------

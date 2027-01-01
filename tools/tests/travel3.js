@@ -1,0 +1,1 @@
+T.ok(!G.world.area, 'back in the street'); G.act('continue'); await T.run(2); const P = G.player; T.ok(P.st == 'free' && G.save.cash == 4321 && Math.hypot(P.pos.x + 7, P.pos.z - 50.2) < 1.5, 'beside the underground entrance, with the same money');

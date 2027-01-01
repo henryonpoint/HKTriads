@@ -12,12 +12,15 @@ export const U = {
   uTime: { value: 0 }, uWet: { value: 1 }, uRain: { value: 0 }, uNight: { value: 1 }, uMask: { value: null as THREE.Texture }, uPuddle: { value: null as THREE.Texture },
   uRefl: { value: null as THREE.Texture }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uAct: { value: Array.from({ length: MAXACT }, () => new THREE.Vector4(0, -99, 0, 1)) }, uCar: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, 1, 0)) }, uCarS: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, -99, 0)) },
   uAlb: { value: null as THREE.Texture }, uNrm: { value: null as THREE.Texture }, uSize: { value: layers.map((l) => l.size) }, uShift: { value: shifts().map((v) => new THREE.Vector2(...v)) }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0, 0, 0) }, uLevel,
+  /** sunshine, only where an area has it (Sun.ts): direction, colour, how clear the sky is, what is left of the light from the clouds */ uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3() }, uSunny: { value: 0 }, uSky: { value: new THREE.Vector3(1, 1, 1) }, uSunM: { value: new THREE.Matrix4() }, uSunMap: { value: null as THREE.Texture },
+  /** how well this part of the city is looked after: 0 is Cheung Lok Street */ uCare: { value: 0 }, uRd: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uLn: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
   uLum: { value: layers.map(() => new THREE.Vector4(0.3, 2, 1, 2)) }, /** footprints and tyre marks round the camera: r pressed, g pushed up. uTrackW: centre, half size, on */ uTrack: { value: null as THREE.Texture }, uTrackW: { value: new THREE.Vector4(0, 0, 16, 0) },
 };
 const COMMON = /* glsl */ `
-uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun; uniform float uTime,uWet,uRain,uNight,uLevel; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;
+uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun,uSunD,uSunC,uSky; uniform mat4 uSunM; uniform highp sampler2DShadow uSunMap; uniform float uTime,uWet,uRain,uNight,uLevel; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;
 void hkVol(vec3 p,vec3 n,out vec3 E,out vec3 dir,out vec3 Ld,out vec3 avg){ vec3 t=(p-uVolMin)*uVolInv; vec4 r=texture(uVolR,t),g=texture(uVolG,t),b=texture(uVolB,t); avg=vec3(r.x,g.x,b.x);
  E=max(vec3(r.x+dot(r.yzw,n),g.x+dot(g.yzw,n),b.x+dot(b.yzw,n)),avg*.12); vec3 d=r.yzw*.3+g.yzw*.59+b.yzw*.11; float l=length(d); dir=d/max(l,1e-5); Ld=max(vec3(dot(r.yzw,dir),dot(g.yzw,dir),dot(b.yzw,dir)),0.)*2.; }
+float hkSunlit(vec3 p,vec3 n){ vec4 q=uSunM*vec4(p+n*.07,1.); vec3 c=q.xyz; if(c.x<0.||c.y<0.||c.x>1.||c.y>1.||c.z>1.) return 1.; c.z-=.00022; const float t=.9/4096.; return (texture(uSunMap,c+vec3(-t,-t*.4,0.))+texture(uSunMap,c+vec3(t*.4,-t,0.))+texture(uSunMap,c+vec3(t,t*.4,0.))+texture(uSunMap,c+vec3(-t*.4,t,0.)))*.25; }
 float hkGGX(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(3.14159*d*d); }
 vec3 hkSpec(vec3 N,vec3 V,vec3 L,vec3 f0,float rough){ vec3 H=normalize(V+L); float a=max(rough*rough,.03),nl=max(dot(N,L),0.),nv=max(dot(N,V),.02),nh=max(dot(N,H),0.),k=(rough+1.)*(rough+1.)/8.; vec3 F=f0+(1.-f0)*pow(1.-max(dot(V,H),0.),5.); return F*min(hkGGX(a,nh)*nl/(4.*(nv*(1.-k)+k)*(nl*(1.-k)+k)),14.); }
 `;
@@ -25,12 +28,13 @@ const VDECL = 'varying vec3 vW; varying vec3 vWN;\n';
 const WORLD = `\nvec4 hkW=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nhkW=instanceMatrix*hkW;\n#endif\nvW=(modelMatrix*hkW).xyz;\n`;
 const WNORM = `\nvec3 hkN=objectNormal;\n#ifdef USE_INSTANCING\nhkN=mat3(instanceMatrix)*hkN;\n#endif\nvWN=normalize(mat3(modelMatrix)*hkN);\n`;
 // Adds volume light to three's own lighting, after its analytic lights.
-const LIGHT = (extra = '') => /* glsl */ `
+const LIGHT = (extra = '', ground = false) => /* glsl */ `
 #include <lights_fragment_end>
-{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),wv=inverseTransformDirection(geometryViewDir,viewMatrix),E,dir,Ld,avg; hkVol(vW+normalize(vWN)*.5,wn,E,dir,Ld,avg); float hkOcc=1.;
+{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),wv=inverseTransformDirection(geometryViewDir,viewMatrix),E,dir,Ld,avg; hkVol(vW+normalize(vWN)*.5,wn,E,dir,Ld,avg); float hkOcc=1.; E*=uSky;
  ${extra}
  reflectedLight.indirectDiffuse+=E*hkOcc*material.diffuseColor*1.05; float lumE=dot(avg,vec3(.3,.59,.11)); reflectedLight.indirectSpecular*=clamp(lumE*3.5+.03,0.,1.15);
  reflectedLight.directSpecular+=hkSpec(wn,wv,dir,material.specularColor,max(material.roughness,.22))*Ld*hkOcc*.55;
+ if(uSunC.g>.001){ float nl=max(dot(wn,uSunD),0.); if(nl>0.){ float sh=hkSunlit(vW,normalize(vWN))${ground ? '*hkActor(vW,uSunD)' : ''}; reflectedLight.directDiffuse+=material.diffuseColor*uSunC*nl*sh; reflectedLight.directSpecular+=hkSpec(wn,wv,uSunD,material.specularColor,max(material.roughness,.25))*uSunC*sh*.5; } }
  vec3 fl=uFlash.xyz-vW; float fd=dot(fl,fl); reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.,.72,.42)*uFlash.w*max(dot(wn,normalize(fl)),.1)/(1.+fd*.7); }
 `;
 function patch(m: THREE.MeshStandardMaterial, key: string, fn: (s: any) => void) {
@@ -70,7 +74,7 @@ export function surfaceMaterial(ground = false, prop = false, two = false) {
     if (prop) { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec4 aInst; attribute mat4 aM; flat varying float vFade;').replace('#include <beginnormal_vertex>', 'vec3 hkS=vec3(length(aM[0].xyz),length(aM[1].xyz),length(aM[2].xyz)); vec3 objectNormal=normalize(mat3(aM)*(normal/(hkS*hkS)));').replace('#include <begin_vertex>', 'vec3 transformed=(aM*vec4(position,1.)).xyz;').replace('vU=uv;', 'float hkA=floor((uv.x+32.)/64.); vU=(uv-vec2(hkA*64.,0.))*(hkA>1.5?hkS.xz:hkA>.5?hkS.zy:hkS.xy)+aM[3].xz*.37;').replace('vTint=aTint;', 'vTint=vec4(aTint.rgb*(aTint.a<0.?vec3(1.):aInst.rgb),abs(aTint.a)); vFade=aInst.a;'); s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nflat varying float vFade;').replace('#include <map_fragment>', 'if(vFade<1.){ float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(vFade>0.?ig>=vFade:ig<-vFade) discard; }\n#include <map_fragment>'); }
     s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\n' + SURF_F + LAYER_DECL + LAYER_FN + (ground ? ACT + REFL : '')).replace('#include <map_fragment>', SURF_MAP(ground, prop)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=hkRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=uLevel>1.5?hkMet:(vLay>10.5&&vLay<12.5)?.55:0.;')
       .replace('#include <normal_fragment_maps>', `normal=normalize(hkTBN(normal,-vViewPosition,vU)*vec3(hkNs.xy*${ground ? '.9' : '1.1'},1.)); if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBump);`)
-      .replace('#include <lights_fragment_end>', LIGHT(ground ? `hkOcc=hkActor(vW,dir); if(uReflOn>.5){ float nv=max(dot(wn,wv),0.); float F=.03+.97*pow(1.-nv,5.); float k=F*mix(.35,1.,hkPud)*(1.-smoothstep(.12,.62,material.roughness))*hkWetF; reflectedLight.indirectSpecular+=hkReflect(wn-normalize(vWN),material.roughness)*min(k*1.5+hkPud*.03,1.)*mix(hkOcc,1.,.45); }` : ''));
+      .replace('#include <lights_fragment_end>', LIGHT(ground ? `hkOcc=hkActor(vW,dir); if(uReflOn>.5){ float nv=max(dot(wn,wv),0.); float F=.03+.97*pow(1.-nv,5.); float k=F*mix(.35,1.,hkPud)*(1.-smoothstep(.12,.62,material.roughness))*hkWetF; reflectedLight.indirectSpecular+=hkReflect(wn-normalize(vWN),material.roughness)*min(k*1.5+hkPud*.03,1.)*mix(hkOcc,1.,.45); }` : '', ground));
   });
 }
 /** printed / lit signage. aEm = emission strength */

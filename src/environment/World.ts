@@ -5,14 +5,19 @@ import { buildDistrict, District } from './District';
 import { LightVolume } from '../rendering/LightVolume';
 import { U, surfaceMaterial, signMaterial, windowMaterial, loadSurfaceArrays, loadTex } from '../rendering/Materials';
 import { lin } from '../core/util';
+import type { Area } from './Area';
+import { Backdrop } from './Backdrop';
+import { Sun } from '../rendering/Sun';
+import { Rng } from '../core/util';
 export class World {
+  /** the part of the city that is loaded; null is Cheung Lok Street */ area: Area | null = null; mats: Record<'surf' | 'small' | 'ground' | 'sign' | 'win', THREE.Material>;
   scene = new THREE.Scene(); b = new Builder(); detail: StreetDetail; vol = new LightVolume(); d: District; sky: THREE.Mesh; skyU: any; lampLight: THREE.Light[] = []; tex: Record<string, THREE.Texture> = {};
   async load(tex: number, step: (label: string, f: number) => void) {
     let k = 0; const [, atlas, mask, puddle] = await Promise.all([loadSurfaceArrays(tex, () => step('Laying the streets', 0.02 + (k++ / 64) * 0.3)), loadTex('signs/atlas.webp', true, false), loadTex('tex/mask.webp'), loadTex('tex/puddle.webp')]); U.uMask.value = mask; U.uPuddle.value = puddle; for (const n of ['fx_puff', 'fx_rain-splash', 'fx_spark', 'fx_soft-dot', 'decal_crack', 'decal_stain', 'decal_manhole', 'decal_leak']) this.tex[n] = await loadTex(`tex/${n}.webp`, true, false);
-    step('Raising Cheung Lok Street', 0.34); await new Promise((r) => setTimeout(r)); this.d = buildDistrict(this.b);
-    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.b.build(mats, this.scene); this.detail = new StreetDetail(); this.scene.add(this.detail.root); await this.detail.build(this.b.props, (f) => step('Dressing the stalls', 0.35 + f * 0.05));
+    step(`Raising ${this.area?.name[0] ?? 'Cheung Lok Street'}`, 0.34); await new Promise((r) => setTimeout(r)); this.d = this.area ? this.area.build(this.b) : buildDistrict(this.b);
+    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.mats = mats; this.b.build(mats, this.scene); this.detail = new StreetDetail(); this.scene.add(this.detail.root); await this.detail.build(this.b.props, (f) => step('Dressing the stalls', 0.35 + f * 0.05));
     await this.vol.bake(this.b.lights, this.b.occ, [0.2, 0.245, 0.36], (f) => step('Lighting the signs', 0.4 + f * 0.25)); [U.uVolR.value, U.uVolG.value, U.uVolB.value] = this.vol.tex; U.uVolMin.value.copy(this.vol.min); U.uVolInv.value.set(1 / this.vol.size.x, 1 / this.vol.size.y, 1 / this.vol.size.z);
-    this.makeSky(); this.skyline();
+    this.makeSky(); if (this.area) { U.uCare.value = this.area.care; this.area.roads.forEach((q, i) => { U.uRd.value[i].fromArray(q); U.uLn.value[i].fromArray(q, 4); }); const k = new Backdrop(new Rng(1841)); this.area.backdrop(k); this.scene.add(k.mesh()); this.area.extra?.(this); } else this.skyline();
   }
   /** shows both versions of every prop, for the loading screen to upload; returns the way back */
   warm() { const d = this.detail, vis = d.root.visible; d.root.visible = d.warming = true; this.b.show(false); return () => { d.root.visible = vis; d.warming = false; this.b.show(vis); }; }
@@ -20,10 +25,13 @@ export class World {
   /** how much of the day has come, 0 to 1. Dusk and dawn move in small steps, because each one mixes the light grid again */
   daylight(k: number, now = false) { const q = Math.round(k * 48) / 48; this.vol.setDay(q, now); if (!now) this.vol.mix(); const d = this.vol.day; if (d == this.shown) return; this.shown = d; U.uNight.value = 1 - d; this.scene.environment = this.env[d > 0.5 ? 1 : 0]; for (const f of this.onDay) f(d); } onDay: ((day: number) => void)[] = [];
   private makeSky() {
-    this.skyU = { uTime: U.uTime, uNight: U.uNight, uRain: U.uRain, uCloud: { value: 0.8 } };
-    this.sky = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.skyU, vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }`, fragmentShader: /* glsl */ `varying vec3 d; uniform float uTime,uNight,uRain,uCloud; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
+    this.skyU = { uTime: U.uTime, uNight: U.uNight, uRain: U.uRain, uCloud: { value: 0.8 }, uSunny: U.uSunny, uSunD: U.uSunD };
+    this.sky = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.skyU, vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }`, fragmentShader: /* glsl */ `varying vec3 d; uniform vec3 uSunD; uniform float uTime,uNight,uRain,uCloud,uSunny; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
       void main(){ vec3 v=normalize(d); float y=max(v.y,0.); float dusk=4.*uNight*(1.-uNight); bool nt=uNight>.999; vec3 top=mix(nt?vec3(.10,.15,.28):vec3(.95,1.05,1.2),vec3(.014,.022,.055),uNight),mid=mix(nt?vec3(.30,.34,.45):vec3(1.3,1.36,1.45),vec3(.045,.058,.11),uNight),hor=mix(nt?vec3(.75,.48,.34):vec3(1.5,1.48,1.44)+vec3(.5,.0,-.5)*dusk,vec3(.24,.125,.095),uNight); float west=smoothstep(.1,1.,-v.x*.9+.2); vec3 c=mix(hor*(.55+.75*west),mid,smoothstep(0.,.28,y)); c=mix(c,top,smoothstep(.2,.8,y));
-       vec2 q=v.xz/(y+.16)*1.1+vec2(uTime*.006,uTime*.002); float f=fbm(q),g=fbm(q*2.3+f*1.4); float cl=smoothstep(.42,.78,f*.65+g*.4)*uCloud; vec3 cc=mix(vec3(.045,.046,.066),vec3(.20,.115,.085),pow(1.-y,3.))*mix(5.,1.,uNight); cc+=vec3(.10,.05,.03)*smoothstep(.35,.0,y)*(.5+g); if(!nt) cc=mix(vec3(1.02,1.07,1.15)*(.62+.5*g),cc,uNight); c=mix(c,cc*(.6+.9*g),cl*.88); gl_FragColor=vec4(c,1.); }` })); this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.sky.matrixAutoUpdate = true; this.scene.add(this.sky);
+       vec2 q=v.xz/(y+.16)*1.1+vec2(uTime*.006,uTime*.002); float f=fbm(q),g=fbm(q*2.3+f*1.4); float cl=smoothstep(.42,.78,f*.65+g*.4)*uCloud; vec3 cc=mix(vec3(.045,.046,.066),vec3(.20,.115,.085),pow(1.-y,3.))*mix(5.,1.,uNight); cc+=vec3(.10,.05,.03)*smoothstep(.35,.0,y)*(.5+g); if(!nt) cc=mix(vec3(1.02,1.07,1.15)*(.62+.5*g),cc,uNight); c=mix(c,cc*(.6+.9*g),cl*.88);
+       if(uSunny>0.&&!nt){ /* a clear tropical afternoon: deep blue above, white haze at the foot, heaps of cloud lit from one side */ vec3 b=mix(vec3(1.75,1.95,2.15),vec3(.62,1.02,1.85),smoothstep(.0,.30,y)); b=mix(b,vec3(.24,.50,1.25),smoothstep(.22,.85,y)); float sd=max(dot(v,uSunD),0.); b+=vec3(1.,.9,.7)*(pow(sd,8.)*.35+pow(sd,90.)*1.2)+vec3(60.,54.,42.)*smoothstep(.99945,.9997,sd);
+        vec2 w=v.xz/(y+.20)*.95+vec2(uTime*.004,0.); float f1=fbm(w*1.25+3.1),f2=fbm((w+uSunD.xz*.10)*1.25+3.1); float k=smoothstep(.50,.66,f1+.10*fbm(w*6.)-.02)*smoothstep(-.01,.06,v.y); float li=clamp(.62+(f1-f2)*4.5,0.,1.); b=mix(b,mix(vec3(.92,1.0,1.16),vec3(2.55,2.45,2.3),li),k*.93); c=mix(c,mix(b,c,uNight),uSunny); }
+       gl_FragColor=vec4(c,1.); }` })); this.sky.renderOrder = -10; this.sky.frustumCulled = false; this.sky.matrixAutoUpdate = true; this.scene.add(this.sky);
   }
   /** distant city: instanced towers with procedurally lit windows */
   private skyline() {
@@ -32,5 +40,9 @@ export class World {
     const m2 = new THREE.InstancedMesh(g, m.material as any, 26); i = 0; for (let z = -75; z < 78; z += 12) for (const x of [-34, 65]) { M.makeScale(18, r.f(30, 62), 11.6).setPosition(x, 0, z + 6); m2.setMatrixAt(i++, M); } m2.count = i; m2.frustumCulled = false; this.scene.add(m2);
   }
   /** local reflections: photograph the finished street once into a prefiltered environment map */
+  sun: Sun | null = null;
+  /** the shadows of an area with a clear sky, once, before the cars and the people come */
+  bakeSun(gl: THREE.WebGLRenderer) { if (!this.area?.sunny) return; const back = this.warm(); this.b.show(true); this.detail.update(new THREE.PerspectiveCamera(), true); const mid = new Set(this.detail.middle()); this.sun = new Sun(); this.sun.bake(gl, this.scene, new THREE.Box3(new THREE.Vector3(-60, -2, -100), new THREE.Vector3(85, 50, 92)), (o) => o.name == 'sea' || o.parent?.name == 'moving' || (o.parent == this.detail.root && !mid.has(o))); back(); }
+  sunlight() { this.sun?.set(this.vol.day, this.area.sunny * Math.max(0, 1 - U.uRain.value * 3)); }
   captureEnv(gl: THREE.WebGLRenderer) { /* always the same picture, whatever LEVEL the game starts in */ const vis = this.detail.root.visible; this.detail.root.visible = false; this.b.show(false); const p = new THREE.PMREMGenerator(gl), rt = p.fromScene(this.scene, 0, 0.3, 300, { size: 256, position: new THREE.Vector3(0, 3, 12) } as any); this.env[0] = rt.texture; U.uNight.value = 0; this.vol.setDay(1, true); this.env[1] = (p.fromScene(this.scene, 0, 0.3, 300, { size: 256, position: new THREE.Vector3(0, 3, 12) } as any)).texture; U.uNight.value = 1; this.vol.setDay(0, true); this.scene.environment = this.env[0]; this.scene.environmentIntensity = 1; p.dispose(); this.detail.root.visible = vis; this.b.show(vis); }
 }

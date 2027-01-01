@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.8
+
+**Hong Kong, summer 1996.** The game is now set about a year before the handover, and the city has a second part: the Tsim Sha Tsui waterfront.
+
+- **The harbour:** the Star Ferry pier with double-ended ferries crossing, the bus terminus, the Clock Tower, palms and the promenade, with the island skyline of the time across the water.
+- **Kowloon behind it:** the Peninsula with its fountain and green cars, Nathan Road with its neon and banyans, a tailor, and dai pai dongs in Hau Fook Lane.
+- **Getting there:** in free roam, use the underground entrance on Cheung Lok Street. It also takes you back. The page loads the other part, and Continue carries on.
+- **Things to do:** a jacket from Mr. Melwani, clams at the dai pai dong, and an errand for Kwan at the Clock Tower.
+- **Tropical daylight:** the harbour has real sun with shadows, blue sky and cicadas by day. Cheung Lok Street keeps its overcast day.
+- **The period:** signs and prices are from before 1997 at every LEVEL, and passers-by carry brick phones instead of smartphones. Prices are our own guesses.
+
+Apart from those signs, Cheung Lok Street has not changed by a pixel at LEVEL 0 to 3.
+
 ## 0.1.7
 
 **LEVEL 3: pictures on the surfaces.** The game now opens at LEVEL 3. LEVEL 0, 1 and 2 have not changed by a pixel.

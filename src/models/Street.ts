@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Rng } from '../core/util';
 import { Sculpt, curve, noise, ridged, ring, rr, sheet, type Look, type P2, type P3 } from './Sculpt';
 const PI = Math.PI, W = (k: number): P3 => [k, k, k];
-const L = (lay: string, c: P3 | number = 1, wet = 1, own = false): Look => ({ lay, c: typeof c == 'number' ? W(c) : c, wet, own });
+export const L = (lay: string, c: P3 | number = 1, wet = 1, own = false): Look => ({ lay, c: typeof c == 'number' ? W(c) : c, wet, own });
 /** outline in plan, pulled upwards */
 const up = (s: Sculpt, pts: P2[], y0: number, y1: number, b = 0.006, holes: P2[][] = [], seg = 2) => s.at([0, 0, 0], [-PI / 2, 0, 0], () => s.bar(pts, y0, y1, b, holes, seg));
 const steel = L('brushed', 0.62, 1, true), dark = L('rubber', 0.16, 1, true), rust = L('rust', 0.8, 1, true);
@@ -10,7 +10,7 @@ const steel = L('brushed', 0.62, 1, true), dark = L('rubber', 0.16, 1, true), ru
 export interface Model { /** hand-made shape for the last stage, where the simplifier would be stuck with a heap of loose slats */ coarse?: (s: Sculpt, k: number) => void; make: (s: Sculpt, lod: number, seed: number) => void; far: [number, number, number]; /** share of triangles kept and error allowed for the two simpler stages; none = make() builds each stage itself */ lods?: [number, number][]; variants?: number; two?: boolean; mirror?: boolean; glow?: boolean }
 const S2: [number, number][] = [[0.3, 0.02], [0.07, 0.09]];
 /** one leaf: pointed, folded along the middle, hanging over at the tip */
-function leaf(s: Sculpt, p: P3, yaw: number, pitch: number, len: number, wid: number, droop: number, n: number) { const sy = Math.sin(yaw), cy = Math.cos(yaw); s.add(sheet(n > 2 ? 2 : 1, n, (u, v) => { const w = wid * Math.sin(PI * Math.min(1, v * 0.94 + 0.05)) ** 0.75 * (1 - v * 0.25), x = (u - 0.5) * 2 * w, a = pitch - droop * v, f = Math.cos(a) * v * len, h = Math.sin(a) * v * len + Math.abs(x) * 0.35; return [p[0] + sy * f + cy * x, p[1] + h, p[2] + cy * f - sy * x]; }), false); }
+export function leaf(s: Sculpt, p: P3, yaw: number, pitch: number, len: number, wid: number, droop: number, n: number) { const sy = Math.sin(yaw), cy = Math.cos(yaw); s.add(sheet(n > 2 ? 2 : 1, n, (u, v) => { const w = wid * Math.sin(PI * Math.min(1, v * 0.94 + 0.05)) ** 0.75 * (1 - v * 0.25), x = (u - 0.5) * 2 * w, a = pitch - droop * v, f = Math.cos(a) * v * len, h = Math.sin(a) * v * len + Math.abs(x) * 0.35; return [p[0] + sy * f + cy * x, p[1] + h, p[2] + cy * f - sy * x]; }), false); }
 const lump = (s: Sculpt, r: number, h: number, seed: number, pleats: number, n: number) => s.add(sheet(n, Math.round(n * 0.7), (u, v) => { const a = -u * 2 * PI, t = v, body = Math.pow(Math.sin(PI * Math.min(0.985, t * 0.9 + 0.13)), 0.55), cx = Math.cos(a), cz = Math.sin(a); let R = r * body * (1 + 0.13 * noise(cx * 1.6 + seed, t * 2.2, cz * 1.6) + 0.1 * (ridged(cx * 1.9 + seed * 3, t * 2.3, cz * 1.9, 3) - 0.55)); R *= 1 + 0.085 * Math.sin(a * pleats + noise(cx * 2, t * 3, seed) * 2) * t * t; if (t > 0.86) R *= 1 - (t - 0.86) * 4.6; return [cx * R + noise(t * 2, seed, 0) * r * 0.1, Math.max(0, h * (t < 0.06 ? 0 : (t - 0.06) / 0.94) * (1 + 0.05 * noise(cx * 2, seed, cz * 2))), cz * R]; }));
 export const MODELS: Record<string, Model> = {
   /** Hong Kong litter bin: moulded body, door with lock, hooded mouth with the liner showing, steel ashtray on top */
