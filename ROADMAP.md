@@ -25,7 +25,7 @@
 - Dialogue is subtitled, with no recorded voices. The crowd murmur is generic, not Cantonese.
 - Police are plain-clothes CID only. No uniformed officers or patrol cars.
 - Melee has no environmental finishers. Cars have no opening doors.
-- There is day, night and weather, but no sunrise or sunset. Direct sun exists at the harbour only; the street is overcast by day. The street life does not follow the clock.
+- There is day, night and weather, but no sunrise or sunset. Direct sun exists everywhere except on Cheung Lok Street; the street is overcast by day. The street life does not follow the clock.
 - Streaming is not built. Each part of the city loads on its own, with a page load between them.
 
 **Not verified**
@@ -38,4 +38,4 @@
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
-5. More of Hong Kong before the handover: Aberdeen with its fish market, sampans and hillside cemetery, Victoria Peak, Happy Valley, and a beach under the jungle. Then streaming between them.
+5. More of Hong Kong before the handover: Happy Valley with its racecourse. Then streaming between them.

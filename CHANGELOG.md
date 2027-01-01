@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.9
+
+**Three more parts of Hong Kong: Aberdeen, Victoria Peak and Repulse Bay.** The Star Ferry at Tsim Sha Tsui now takes you to the island in free roam, and buses run between the places there.
+
+- **Aberdeen:** a fish market by the quay, trawlers and sampans in the typhoon shelter, a Tin Hau temple with incense coils, and a cemetery in six terraces up the hillside with jungle around it. A free sampan goes to the Sea Dragon Palace, a floating restaurant of our own invention, which you can walk through.
+- **Victoria Peak:** the terrace over the whole city, with its lights at night and planes coming in to Kai Tak. The Peak Tower stands half built under bamboo scaffolding, as in the summer of 1996. There is the Lion Pavilion, the Peak Tram, the old café, and Lugard Road through the trees.
+- **Repulse Bay:** a beach with waves that run up the sand, parasols, lifeguard towers and a shark net, between slopes of jungle. Tin Hau and Kwun Yam stand by the sea, and across the road is the white verandah under the apartment block with a hole for the dragon.
+- **Things to do:** food and drink, incense for Tin Hau, a telescope, people to talk to, and an errand in each place: paper offerings for the Hungry Ghost Festival, a stolen camera, and a war over parasols.
+- The errand at the Clock Tower no longer stalls if you walk up through the bus station.
+- Buildings in the distance have window frames, ledges, stains and air conditioners. This also changes the far view at the harbour.
+- Trees have more leaves.
+
+
 ## 0.1.8
 
 **Hong Kong, summer 1996.** The game is now set about a year before the handover, and the city has a second part: the Tsim Sha Tsui waterfront.

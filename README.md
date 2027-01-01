@@ -24,6 +24,7 @@ All pictures are frames from the running game at the High preset (`tools/dev/scr
 
 - **One dense district:** a commercial street, night market, service lanes, noodle shop, cha chaan teng, mahjong parlour, Kit's flat, a rooftop route and a car park, all connected and entered without loading.
 - **The harbour:** the Tsim Sha Tsui waterfront in the summer of 1996, with the Star Ferry, the Clock Tower, the Peninsula, Nathan Road, a tailor and dai pai dongs. Take the underground from Cheung Lok Street in free roam.
+- **The island:** Aberdeen with its fish market, sampans, floating restaurant and hillside cemetery, Victoria Peak with the city below and the jungle path of Lugard Road, and the beach at Repulse Bay. Take the ferry from Tsim Sha Tsui, then the bus.
 - **The Red Envelope:** the first mission, from the opening scene to an offer from Kwan. Dialogue choices, a brawl, a shootout, three ways out, seven checkpoints, failure and restart.
 - **After it:** free roam with food, clothes, an arms dealer, a bed to save in, two repeatable jobs, turf to take, police attention and ranks.
 - **Systems:** walk, sprint, crouch, jump, vault, climb, cover, dodge, melee with guard, counter and grapple, four guns, cars and a scooter, left-hand traffic with signals, pedestrians with routines who panic and flee, gamepad support, and weather that drifts between rain and clear.

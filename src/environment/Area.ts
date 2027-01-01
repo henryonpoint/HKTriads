@@ -6,6 +6,9 @@ import type { Director } from '../missions/Director';
 import type { Game } from '../core/Game';
 import type { World } from './World';
 import { harbour } from './Harbour';
+import { aberdeen } from './Aberdeen';
+import { peak } from './Peak';
+import { beach } from './Beach';
 type XZ = [number, number];
 /** A part of Hong Kong that is loaded on its own. Every part is built inside the same box as Cheung Lok Street (x -28 to 57, z -80 to 80), so light, rain and path finding need no changes. What an area leaves out, it shares with the street. */
 export interface Area {
@@ -17,8 +20,11 @@ export interface Area {
   /** does this walker have to wait for the lights before going on to (x, z)? */ wait(p: THREE.Vector3, x: number, z: number): boolean;
   ground(p: THREE.Vector3): number; where(p: THREE.Vector3): [string, string]; rooms: Record<string, [string, string]>; map: [number, number, number, number, string][]; police: XZ[]; release: [number, number, number, number];
   /** pictures behind the title: from, looking at, to, looking at, lens */ menu: [number[], number[], number[], number[], number][];
+  /** how thick the air is over the far view, and whether windows too small to draw are gathered into points of light */ haze?: number; spark?: number;
+  /** walkable ground above the street: height, x0, z0, x1, z1 */ floors?: [number, number, number, number, number][];
+  /** for tools/tests/area.js: where to go next to change floors on the way to m */ step?(p: THREE.Vector3, m: THREE.Vector3): [number, number] | null;
   /** for tools/tests/area.js: what can be bought, who talks, who has the errand and what it is called in the save */ test: { buys: string[]; talks: string[]; errand?: [string, string] };
   /** people with a name who live here: id, model, name, colour of the clothes */ cast: [string, string, string, string][];
   update?(g: Game, dt: number): void; sound?(g: Game): void; roam(M: Director): Promise<void>; /** loudness of the traffic bed */ traffic: number;
 }
-export const AREAS: Record<string, Area> = { harbour };
+export const AREAS: Record<string, Area> = { harbour, aberdeen, peak, beach };
