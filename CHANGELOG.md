@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.2.0
+
+**Happy Valley: a race that is really run.** With this, free roam has six places: Cheung Lok Street, Tsim Sha Tsui, Aberdeen, Victoria Peak, Repulse Bay and Happy Valley.
+
+- **The racecourse:** turf with a sand track and football pitches inside it, a board that shows odds and running order, floodlights, a stand full of people who throw their arms up in the home straight, a parade ring, and flats and hills all round.
+- **Betting:** put HK$100 on one of three horses. Eight horses with jockeys then run a full lap. Each has its own form and pace, the odds follow the form, and the result is not fixed beforehand. The tote pays if yours wins.
+- **Around it:** Wong Nai Chung Road with double-decker trams at the stop, shops under the flats, and the old graveyard that faces the track.
+- **An Honest Horse:** an errand for a groom. Do it, and he tells you which horse ate well.
+- Trams run to the harbour and the Peak, buses to Aberdeen, the Peak and Repulse Bay. The trams in the street stand still.
+- People behind counters and in the stand duck when there is trouble. Before, they tried to run and got stuck.
+- The figures high up in the stand are simple ones, made to be seen from a distance.
+
 ## 0.1.9
 
 **Three more parts of Hong Kong: Aberdeen, Victoria Peak and Repulse Bay.** The Star Ferry at Tsim Sha Tsui now takes you to the island in free roam, and buses run between the places there.

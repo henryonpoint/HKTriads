@@ -38,4 +38,4 @@
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
-5. More of Hong Kong before the handover: Happy Valley with its racecourse. Then streaming between them.
+5. Hong Kong before the handover: six places are in. Next: trams and ferries that move, the story carried into the new places, then streaming between them.

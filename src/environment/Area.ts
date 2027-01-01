@@ -9,6 +9,7 @@ import { harbour } from './Harbour';
 import { aberdeen } from './Aberdeen';
 import { peak } from './Peak';
 import { beach } from './Beach';
+import { valley } from './Valley';
 type XZ = [number, number];
 /** A part of Hong Kong that is loaded on its own. Every part is built inside the same box as Cheung Lok Street (x -28 to 57, z -80 to 80), so light, rain and path finding need no changes. What an area leaves out, it shares with the street. */
 export interface Area {
@@ -27,4 +28,4 @@ export interface Area {
   /** people with a name who live here: id, model, name, colour of the clothes */ cast: [string, string, string, string][];
   update?(g: Game, dt: number): void; sound?(g: Game): void; roam(M: Director): Promise<void>; /** loudness of the traffic bed */ traffic: number;
 }
-export const AREAS: Record<string, Area> = { harbour, aberdeen, peak, beach };
+export const AREAS: Record<string, Area> = { harbour, aberdeen, peak, beach, valley };

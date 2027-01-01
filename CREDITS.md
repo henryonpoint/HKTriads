@@ -83,7 +83,7 @@ Roller shutter, corrugated sheet, façade tile, rust, peeling paint, glaze, penn
 
 All other recordings (gunshots, reloads, casings, footsteps, impacts, crowd, kitchen, traffic, car, siren and voice efforts) come from the npm package `game-sound-effects` 0.2.6, whose sounds are CC0 1.0: by [Kenney](https://kenney.nl), and by authors on [OpenGameArt](https://opengameart.org) and [Freesound](https://freesound.org) (FSD50K subset).
 
-The water, cicadas and ship's horn at the harbour are our own, synthesised by `tools/build_area_audio.py`.
+The water, cicadas, ship's horn and hoofbeats are our own, synthesised by `tools/build_area_audio.py`.
 
 The music is original and synthesised in the browser (`src/audio/Music.ts`).
 
