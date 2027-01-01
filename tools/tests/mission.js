@@ -1,6 +1,6 @@
 // One leg of The Red Envelope, played by the bot through the real input layer. FROM and TO are checkpoint names; TO 'free' is the end of the mission.
 const D = G.dir, P = G.player; let last = '', deaths = 0, t = 0, doneAt = 0; G.act('new'); if (FROM != 'start') { G.save.checkpoint = FROM; if (FROM == 'escape' || FROM == 'meet') G.save.weapons = { pistol: { mag: 8, res: 40 } }; G.restart(); }
-await T.run(240, (i) => { t = i / 60; const I = G.input; if (G.save.checkpoint != last) { last = G.save.checkpoint; T.log(t.toFixed(0) + 's', last, 'hp', P.hp | 0); }
+await T.run(FROM == 'start' && TO == 'free' ? 600 : 240, (i) => { t = i / 60; const I = G.input; if (G.save.checkpoint != last) { last = G.save.checkpoint; T.log(t.toFixed(0) + 's', last, 'hp', P.hp | 0); }
   if (TO == 'free' ? G.save.missions.length && P.st == 'free' : last == TO) { if (!doneAt) doneAt = t; if (t - doneAt > 1) return false; }
   if (D.failed) { deaths++; T.log(t.toFixed(0) + 's', 'down at', last); if (deaths > 4) return false; G.act('retry'); return; }
   if (D.choosing) { if (i % 30 == 0) T.click(0); return; } if (P.st == 'scene') { T.stop(); if (i % 20 == 0) T.tap('skip'); return; } I.aim = false; if (P.st != 'free') return;

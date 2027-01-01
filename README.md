@@ -62,7 +62,7 @@ npm run build
 npm test
 ```
 
-Builds the game, serves it from a sub-path, and plays it headless with a bot that uses the real input layer: every leg of the mission, free roam, save and continue, driving, police, and weapons. Any console error fails the run. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`). Name a test to run just that one: `node tools/smoke.mjs drive`.
+Builds the game, serves it from a sub-path, and plays it headless with a bot that uses the real input layer: every leg of the mission, free roam, save and continue, driving, police, and weapons. Any console error fails the run. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`). Name a test to run just that one: `node tools/smoke.mjs drive`. `node tools/smoke.mjs --full "start > free"` plays the whole mission in one go.
 
 ## Performance
 
