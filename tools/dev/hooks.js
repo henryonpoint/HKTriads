@@ -12,7 +12,7 @@ Object.assign(T, { path: [], goal: null, re: 0,
 
 // go to a mark on any level, using the two staircases and the roof gap
 T.goto = function (m, sprint) { const P = G.player, p = P.pos, direct = (x, z) => { T.path = []; const a0 = T.face(x, z, 0.3); void a0; const a = Math.atan2(x - p.x, z - p.z) - P.cy; G.input.virtual = { x: -Math.sin(a), y: Math.cos(a) }; T.hold('sprint', sprint && p.y > 6.5); };
-  if (m.y > 5 && p.y < 6.1) { const st = p.x > 21.9 && p.x < 23.3 && p.z > -24.4 && p.z < -11.5; return st ? direct(22.6, -12.2) : T.steer(G.world.d.pois.stairFoot, sprint); }
+  if (m.y > 5 && p.y < 6.1) { const st = p.x > 21.9 && p.x < (p.z < -23.9 ? 23.3 : 23.05) && p.z > -24.6 && p.z < -11.5; return st ? direct(22.6, -12.2) : T.steer(G.world.d.pois.stairFoot, sprint); }
   if (p.y > 6.5 && p.z < -4 && m.z > -5) { if (Math.abs(p.x - 16) > 1.6 && p.z < -11) return T.steer({ __proto__: m.__proto__, x: 16, y: 7, z: -11 }, sprint); direct(16, -2); if (p.z > -9) T.tap('jump'); return; }
   if (m.y < 2 && p.y > 0.4 && p.z > 33) return p.x < 11.6 && p.y > 6 && p.z < 34.2 ? direct(11.4, 34.7) : direct(23, 34.6);
   if (m.y < 2 && p.y > 5) return T.steer(G.world.d.pois.roofDown, sprint); return T.steer(m, sprint); };
