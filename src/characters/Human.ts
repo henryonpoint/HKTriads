@@ -1,3 +1,4 @@
+import { LIFT } from './Ragdoll';
 import * as THREE from 'three';
 import { Actor } from './Actor';
 import { clamp, damp, dampAngle, rnd, rand } from '../core/util';
@@ -23,7 +24,7 @@ export class Human {
   /** the legs go. The body falls the way it was sent, over whatever is there */
   private topple(h: Hurt) {
     const g = this.g, n = h.push ?? 1, r = h.react ?? '', car = h.kind == 'car', dir = h.dir.clone().setY(0).normalize(), side = new THREE.Vector3(dir.z, 0, -dir.x).multiplyScalar(r == 'rSideL' ? 0.5 : r == 'rSideR' ? -0.5 : rnd(-0.2, 0.2)); this.a.root.position.copy(this.pos); this.a.root.rotation.y = this.yaw; this.vel.set(0, 0, 0);
-    const k = this.a.fall(g.phys, dir.clone().multiplyScalar(car ? Math.min(n * 0.7, 9) : 0.5 + n * 0.36), dir.clone().add(side).multiplyScalar(car ? 2 : 1.3 + n * 0.5), /^r(Face|Side|Up)/.test(r) ? 'head' : car ? 'legs' : 'torso', r == 'rUp' ? 2.1 : car ? 2.6 : 0.5 + n * 0.12);
+    const k = this.a.fall(g.phys, dir.clone().multiplyScalar(car ? Math.min(n * 0.7, 9) : 0.5 + n * 0.36), dir.clone().add(side).multiplyScalar(car ? 2 : 1.3 + n * 0.5), /^r(Face|Side|Up)/.test(r) ? 'head' : car ? 'legs' : 'torso', car ? 2.6 : LIFT(r, n));
     k.onHit = (v, at, wall) => { g.audio.sfx(wall ? 'crash' : 'soft', at, clamp(v / 6, 0.3, 0.9), wall ? 1.3 : 0.9); if (!wall) { g.audio.sfx('step_c', at, 0.5, 0.7); g.fx.puff(at, UP, [0.42, 0.4, 0.37], 0.7); } else { g.fx.puff(at, dir.clone().negate(), [0.6, 0.57, 0.52], 1); if (v > 3 && !this.dead && this.side != 'kit') { this.hp -= Math.min(12, v * 2); if (this.hp <= 0) this.die({ ...h, react: '' }); } } };
   }
   /** the spot on the body where a blow from over there arrives */
@@ -39,7 +40,7 @@ export class Human {
   dispose() { this.a.dispose(); }
 }
 /** Follows a path on the nav grid, steps around people, and never stays stuck: without progress it sidesteps, then looks for a new way, then slips through whatever is pinning it. */
-export class Mover { path: THREE.Vector3[] = []; goal: THREE.Vector3 | null = null; arrived = true; private cur = 0; private ax = 0; private az = 0; private win = 0; private tries = 0; private side = 1; private sideT = 0; private slip = 0;
+export class Mover { path: THREE.Vector3[] = []; goal: THREE.Vector3 | null = null; arrived = true; private cur = 0; private ax = 0; private az = 0; private win = 0; private tries = 0; private side = 1; private sideT = 0; private slip = 0; private pace = 1;
   constructor(private h: Human) {}
   go(p: THREE.Vector3) { if (this.goal && this.goal.distanceToSquared(p) < 0.35 && !this.arrived) return true; const r = this.h.g.nav.path(this.h.pos, p); this.goal = p.clone(); this.arrived = !r; this.path = r ?? []; this.mark(); return !!r; }
   stop() { this.path = []; this.arrived = true; this.goal = null; this.tries = 0; this.slip = 0; }
@@ -54,9 +55,11 @@ export class Mover { path: THREE.Vector3[] = []; goal: THREE.Vector3 | null = nu
         if (this.slip <= 0) { // give way: people ahead push the heading sideways, the more the nearer they are
           for (const o of g.humansNear(h.pos, 1.3)) { if (o == h || o.dead || (this.goal && Math.hypot(o.pos.x - this.goal.x, o.pos.z - this.goal.z) < 0.7)) continue; const ox = h.pos.x - o.pos.x, oz = h.pos.z - o.pos.z, l = Math.hypot(ox, oz) || 0.1; if (ox * ux + oz * uz > 0.35 * l) continue; const k = (1.3 - l) / l, s = Math.sign(ox * -uz + oz * ux || 1); mx += (ox * 0.5 - uz * l * s) * k; mz += (oz * 0.5 + ux * l * s) * k; }
           if (this.sideT > 0) { mx = ux * 0.25 - uz * this.side; mz = uz * 0.25 + ux * this.side; } }
-        const l = Math.hypot(mx, mz) || 1, sx = (mx / l) * this.cur * dt, sz = (mz / l) * this.cur * dt; if (this.slip > 0) { h.pos.x += sx; h.pos.z += sz; } else g.nav.move(h.pos, sx, sz);
+        if (!strafeAt) { const f = mx * ux + mz * uz, w = Math.hypot(mx, mz) || 1; if (f < 0.3 * w) { /* giving way means going round, never backwards */ mx += ux * (0.3 * w - f); mz += uz * (0.3 * w - f); } }
+        let l = Math.hypot(mx, mz) || 1, pace = 1; const dir = Math.atan2(mx, mz); let wx = mx / l, wz = mz / l; if (!strafeAt) { /* people turn first and walk where they face */ h.yaw = dampAngle(h.yaw, dir, turn, dt); const o = Math.atan2(Math.sin(dir - h.yaw), Math.cos(dir - h.yaw)), a = h.yaw + clamp(o, -0.45, 0.45); pace = clamp(1.25 - Math.abs(o) * 0.75, 0.12, 1); wx = Math.sin(a); wz = Math.cos(a); }
+        const sx = wx * this.cur * pace * dt, sz = wz * this.cur * pace * dt; this.pace = pace; if (this.slip > 0) { h.pos.x += sx; h.pos.z += sz; } else g.nav.move(h.pos, sx, sz);
         if ((this.win += dt) > 0.7) { const went = Math.hypot(h.pos.x - this.ax, h.pos.z - this.az); if (went < this.cur * 0.7 * 0.3) { this.tries++; if (this.tries == 1) { this.side *= -1; this.sideT = 0.5; } else if (this.tries == 2) { const q = this.goal; if (q) { const r = g.nav.path(h.pos, q); if (r) this.path = r; } } else { this.slip = 0.9; this.tries = 0; } } else if (went > this.cur * 0.7 * 0.7 && this.sideT <= 0) this.tries = 0; this.mark(); }
-        const dir = Math.atan2(mx, mz); if (strafeAt) { h.face(strafeAt, dt); h.a.moveDir = Math.atan2(Math.sin(dir - h.yaw), Math.cos(dir - h.yaw)); } else { h.yaw = dampAngle(h.yaw, dir, turn, dt); h.a.moveDir = 0; } } }
+        if (strafeAt) { h.face(strafeAt, dt); h.a.moveDir = Math.atan2(Math.sin(dir - h.yaw), Math.cos(dir - h.yaw)); } else h.a.moveDir = 0; } }
     else { this.cur = damp(this.cur, 0, 10, dt); this.mark(); }
-    h.a.speed = damp(h.a.speed, v ? this.cur : 0, 10, dt); return this.cur; }
+    h.a.speed = damp(h.a.speed, v ? this.cur * this.pace : 0, 10, dt); return this.cur; }
 }

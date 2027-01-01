@@ -27,7 +27,7 @@ All pictures are frames from the running game at the High preset (`tools/dev/scr
 - **The island:** Aberdeen with its fish market, sampans, floating restaurant and hillside cemetery, Victoria Peak with the city below and the jungle path of Lugard Road, the beach at Repulse Bay, and Happy Valley, where you can bet on a horse race and watch it being run. Take the ferry from Tsim Sha Tsui, then the bus.
 - **The Red Envelope:** the first mission, from the opening scene to an offer from Kwan. Dialogue choices, a brawl, a shootout, three ways out, seven checkpoints, failure and restart.
 - **After it:** free roam with food, clothes, an arms dealer, a bed to save in, two repeatable jobs, turf to take, police attention and ranks.
-- **Systems:** walk, sprint, crouch, jump, vault, climb, cover, dodge, fist fights with combinations, guard, counter, grapple and physical falls, four guns, cars and a scooter, left-hand traffic with signals, pedestrians with routines who panic and flee, gamepad support, and weather that drifts between rain and clear.
+- **Systems:** jog, walk, sprint, crouch, jump, vault, climb, cover, dodge, fist fights with combinations, guard, counter, grapple and physical falls, four guns, cars and a scooter, left-hand traffic with signals, pedestrians with routines who panic and flee, gamepad support, and weather that drifts between rain and clear.
 
 ## Run it
 
@@ -50,7 +50,7 @@ Then open http://localhost:5173.
 | W A S D | Move | Left mouse | Strike / fire (keep holding for a heavy kick) |
 | Mouse | Look | Right mouse | Aim, or guard when unarmed (just before a hit: counter) |
 | Shift | Sprint | R | Reload |
-| Alt / Caps | Walk slowly | 6–9, wheel | Choose weapon |
+| Alt / Caps | Walk | 6–9, wheel | Choose weapon |
 | Space | Jump, vault, climb | H | Holster |
 | C | Crouch | G | Grapple: knee, then throw where you steer |
 | X | Take or leave cover | V | Swap shoulder |

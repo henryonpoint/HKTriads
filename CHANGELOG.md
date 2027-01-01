@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.1
+
+Bodies, walking and rain. This applies at every LEVEL.
+
+- **Fight poses rebuilt.** Every blow, guard, reaction and the throw were posed again on top of an animated boxing stance, and checked from several sides. Elbows stay down, the kicking shin lines up with the thigh, and the collarbone follows the arm.
+- **Joints have limits.** Elbows, wrists, knees and necks stop where a person's do, standing or falling.
+- **Falls buckle.** The knees give way and the back bends as a whole. Before, a falling man was stiff as a plank or folded at the belt.
+- **Walking is no longer stiff.** Hips, shoulders, elbows and head move with every step, and no two passers-by swing alike.
+- **Kit is quicker.** The normal pace outdoors is an easy jog. Alt or Caps walks, and Kit still walks indoors.
+- **Nobody walks backwards.** People turn first, then walk where they face.
+- **Rain no longer flickers.** Drops fade before they reach the lens, and ripples too fine for the screen are left out.
+- Anyone who steps between the camera and Kit turns see-through, so a fight stays in view.
+- The recorded street run was recorded again, because Kit's pace changed.
+- Two new tests measure every joint through all moves, blows taken and falls.
+- `docs/TEXTURE_PROMPTS.md`: 31 prompts for surface pictures of the city, people, weapons and vehicles.
+
 ## 0.3.0
 
 **Fist fights, rebuilt.** This applies at every LEVEL, because it is how people move and not how they are drawn.
