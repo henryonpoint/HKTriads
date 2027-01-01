@@ -4,7 +4,7 @@ import { LAYER } from '../rendering/Materials';
 import type { StaticLight, Occluder } from '../rendering/LightVolume';
 import { Rng, lin } from '../core/util';
 export type Tint = [number, number, number]; export type Kind = 'surf' | 'small' | 'ground' | 'sign' | 'win';
-export interface Collider { c: [number, number, number]; h: [number, number, number]; yaw: number; mat: string; cover?: boolean }
+export interface Collider { c: [number, number, number]; h: [number, number, number]; yaw: number; mat: string; cover?: boolean; rx?: number; rz?: number; ghost?: boolean }
 interface Buf { pos: number[]; nor: number[]; uv: number[]; a: number[]; b: number[]; idx: number[] }
 export interface BoxOpt { lay?: string; tint?: Tint; wet?: number; skip?: string; kind?: 'surf' | 'small' | 'ground'; solid?: boolean | string; occ?: boolean; top?: string; cover?: boolean; uvw?: boolean }
 const S: Record<string, number[]> = SIGNS as any; export const signSize = (id: string) => [S[id][4], S[id][5]];

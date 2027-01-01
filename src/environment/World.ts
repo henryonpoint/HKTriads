@@ -9,7 +9,7 @@ export class World {
   async load(tex: number, step: (label: string, f: number) => void) {
     let k = 0; const [, atlas, mask, puddle] = await Promise.all([loadSurfaceArrays(tex, () => step('Laying the streets', 0.02 + (k++ / 64) * 0.3)), loadTex('signs/atlas.webp', true, false), loadTex('tex/mask.webp'), loadTex('tex/puddle.webp')]); U.uMask.value = mask; U.uPuddle.value = puddle; for (const n of ['fx_puff', 'fx_rain-splash', 'fx_spark', 'fx_soft-dot', 'decal_crack', 'decal_stain', 'decal_manhole', 'decal_leak']) this.tex[n] = await loadTex(`tex/${n}.webp`, true, false);
     step('Raising Cheung Lok Street', 0.34); await new Promise((r) => setTimeout(r)); this.d = buildDistrict(this.b);
-    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.b.build(mats, this.scene);
+    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.b.build(mats, this.scene);
     await this.vol.bake(this.b.lights, this.b.occ, [0.2, 0.245, 0.36], (f) => step('Lighting the signs', 0.4 + f * 0.25)); [U.uVolR.value, U.uVolG.value, U.uVolB.value] = this.vol.tex; U.uVolMin.value.copy(this.vol.min); U.uVolInv.value.set(1 / this.vol.size.x, 1 / this.vol.size.y, 1 / this.vol.size.z);
     this.makeSky(); this.skyline();
   }

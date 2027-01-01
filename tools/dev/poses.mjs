@@ -1,0 +1,6 @@
+import {createRequire} from 'module';const {chromium}=createRequire('/')('playwright');const out=process.argv[2];
+const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const p=await b.newPage({viewport:{width:1700,height:1000}});p.on('pageerror',e=>{console.log('ERR',e.message,e.stack?.slice(0,400));process.exit(1)});p.on('console',m=>{if(m.type()=='error')console.log(m.text().slice(0,500))});
+await p.goto('http://localhost:5173/tools/dev/poses.html');await p.waitForFunction('window.ready',null,{timeout:60000});
+const A=['stand','guard','phone','text','fold','smoke','talk1','talk2','hips','umb','bag','browse','cook1','give','beckon','cower','sit','eat1','eat2','mj1','mj2','block','drive','smokeD'].map(pose=>({pose}));
+const M=[{speed:1.4},{speed:3.2},{speed:5.6},{speed:3,dir:1.3},{speed:2,dir:3.1},{crouch:1},{crouch:1,speed:1.4},{air:1},{aim:1},{aim:1,pitch:.5},{aim:1,speed:2,dir:1.2},{aim:1,two:1},{aim:1,crouch:1},{stance:'combat'},{move:'jab'},{move:'cross'},{move:'hook'},{move:'kick'},{move:'elbow'},{move:'counter'},{move:'grab',t:.4},{move:'reload',t:.95},{move:'vault',t:.36},{move:'climb',t:.5}];
+const c=await p.evaluate(a=>show(a),A);console.log(JSON.stringify(c));await p.screenshot({path:out+'/poseA.png'});await p.evaluate(a=>show(a),M);await p.screenshot({path:out+'/poseB.png'});await b.close()
