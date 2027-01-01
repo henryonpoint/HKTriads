@@ -1,9 +1,9 @@
 name: Deploy to GitHub Pages
-# Runs by hand (Actions tab) or on a push to main. Turn on Settings > Pages > Source: GitHub Actions first.
+# Runs by hand (Actions tab) or on a push to the branches below. Turn on Settings > Pages > Source: GitHub Actions first.
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, claude/affectionate-curie-d0tvtz]
 permissions: { contents: read, pages: write, id-token: write }
 concurrency: { group: pages, cancel-in-progress: true }
 jobs:

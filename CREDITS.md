@@ -85,7 +85,7 @@ Noto Sans TC and Noto Serif TC, © The Noto Project Authors, [SIL Open Font Lice
 
 ## Code libraries
 
-three.js (MIT), Rapier (`@dimforge/rapier3d-compat`, Apache 2.0). Build only: Vite (MIT), TypeScript (Apache 2.0).
+three.js (MIT), meshoptimizer's simplifier, which comes with three.js (MIT), Rapier (`@dimforge/rapier3d-compat`, Apache 2.0). Build only: Vite (MIT), TypeScript (Apache 2.0).
 
 ## Original
 

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.4
+
+- **Walking and running:** new walk, brisk walk, run and sprint, built from how people really step: the heel lands, the foot rolls and pushes off, and the planted foot stays put. Kit now walks at walking pace instead of a fast jog.
+- **Stuck people:** passers-by, story characters and enemies step around each other, sidestep when blocked, then look for a new way.
+- **Camera:** it no longer jumps in when a lamp post or pole passes in front of it, and the up-and-down bob is gone.
+- **Speed:** people further away use fewer triangles, everything is sent to the graphics card while loading, and the game lowers its resolution by itself when it cannot hold the frame rate (Graphics settings).
+- **LEVEL 0 to 5** on keys 0 to 5: one number that all visual upgrades hang on. 0 is the look of 0.1.3. So far only level 1 adds something: hands and weapons draw back from walls. Levels 2 to 5 are still empty.
+- Weapons moved from keys 1–5 to 6–9.
+- The game runs in fixed steps of 1/60 s with seeded chance, so a recorded run plays back the same. `npm run shots` uses that to photograph any level.
+
 ## 0.1.3
 
 - A new, original face for Kit, with swept-back hair and pushed-up sleeves.

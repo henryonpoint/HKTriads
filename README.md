@@ -48,12 +48,13 @@ Then open http://localhost:5173.
 | W A S D | Move | Left mouse | Strike / fire (hold for a heavy kick) |
 | Mouse | Look | Right mouse | Aim, or guard when unarmed |
 | Shift | Sprint | R | Reload |
-| Alt / Caps | Walk slowly | 1–5, wheel | Choose weapon |
+| Alt / Caps | Walk slowly | 6–9, wheel | Choose weapon |
 | Space | Jump, vault, climb | H | Holster |
 | C | Crouch | G | Grapple and throw |
 | X | Take or leave cover | V | Swap shoulder |
 | Q | Dodge | F | Enter or leave a vehicle |
 | E | Interact, talk, pick up | N | Horn |
+| 0–5 | LEVEL: visual upgrades, live | | |
 | Enter | Skip a scene | Esc | Pause |
 
 ## Build and deploy
@@ -62,7 +63,7 @@ Then open http://localhost:5173.
 npm run build
 ```
 
-`dist/` uses relative paths only, so it works from any sub-folder. For GitHub Pages: set Settings > Pages > Source to **GitHub Actions**, then run *Deploy to GitHub Pages* from the Actions tab. It also runs on pushes to `main`.
+`dist/` uses relative paths only, so it works from any sub-folder. For GitHub Pages: set Settings > Pages > Source to **GitHub Actions**, then run *Deploy to GitHub Pages* from the Actions tab. It also runs on pushes to `main` and the development branch.
 
 ## Test
 
@@ -71,6 +72,14 @@ npm test
 ```
 
 Builds the game, serves it from a sub-path, and plays it headless with a bot that uses the real input layer: the whole mission in one go, each leg of it on its own, free roam, save and continue, driving, police, and weapons. Any console error fails the run. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`). Name a test to run just that one: `node tools/smoke.mjs drive`.
+
+## Pictures of any LEVEL
+
+```bash
+npm run shots -- 0 1
+```
+
+Plays a recorded run (a sprint, pistol shots, one kill) in a headless browser, freezes it at three moments and saves each level to `shots/`. The same moment gives the same picture every time. Every upgrade is listed in `src/rendering/Level.ts`. After changing movement or combat, record the run again with `npm run shots -- --record`.
 
 ## Performance
 
@@ -81,7 +90,7 @@ Builds the game, serves it from a sub-path, and plays it headless with a bot tha
 | Game logic per frame, median / 95th percentile | 0.9 / 4.9 ms | 1.0 / 5.5 ms |
 | Pedestrians | 16 | 46 |
 
-Measured in headless Chromium on a 4-core cloud machine without a GPU. **Frame rate on real graphics hardware has not been measured**, so the 60 FPS at 1080p target is unconfirmed. To check it: Graphics > Frame counter. If it is low, use the Medium or Low preset or the 30 FPS limit.
+Measured in headless Chromium on a 4-core cloud machine without a GPU. **Frame rate on real graphics hardware has not been measured**, so the 60 FPS at 1080p target is unconfirmed. To check it: Graphics > Frame counter. If it is low, use the Medium or Low preset or the 30 FPS limit. By default the game also lowers its resolution, step by step, when it cannot hold the frame rate.
 
 ## Where things are
 
