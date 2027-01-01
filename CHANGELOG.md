@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.7
+
+**LEVEL 3: pictures on the surfaces.** The game now opens at LEVEL 3. LEVEL 0, 1 and 2 have not changed by a pixel.
+
+- **Depth from the picture:** height, hollows and roughness are worked out of each photograph. Dark cracks are deep and rough, what stands up is rubbed smooth.
+- **Real size:** 0.3 m of metal and 0.35 m of wood on weapons, 0.16 m of weave on clothes, centimetre stones in the asphalt. Curved things get the picture from three sides, so nothing stretches. Two shifted copies break up repeats without breaking tile joints.
+- **New pictures (CC0, Poly Haven):** sand in the gutters, gravel under dug-up asphalt, moss at damp walls. Grass, rock and leaf litter are in place for the hills to come.
+- **The tropics instead of snow:** black mildew on damp walls, sun-bleached paint, water beading and running on cold metal and tile.
+- Surfaces seen at a slant are sharper.
+
 ## 0.1.6
 
 **LEVEL 2: nothing is made of one material any more.** The game now opens at LEVEL 2. Keys 0 to 5 still switch live; LEVEL 0 has not changed by a pixel.

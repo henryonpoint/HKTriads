@@ -48,6 +48,12 @@ The rest of the cast, their proportions, colours and wardrobe are assembled by `
 | fabric | ambientCG | https://ambientcg.com/view?id=Fabric031 | CC0 1.0 |
 | rubber | ambientCG | https://ambientcg.com/view?id=Rubber004 | CC0 1.0 |
 | plastic | ambientCG | https://ambientcg.com/view?id=Plastic010 | CC0 1.0 |
+| sand | Poly Haven | https://polyhaven.com/a/coast_sand_01 | CC0 1.0 |
+| gravel | Poly Haven (Amal Kumar) | https://polyhaven.com/a/rocky_trail | CC0 1.0 |
+| moss | Poly Haven (Rob Tuytel) | https://polyhaven.com/a/mossy_rock | CC0 1.0 |
+| grass | Poly Haven | https://polyhaven.com/a/leafy_grass | CC0 1.0 |
+| rock | Poly Haven | https://polyhaven.com/a/rock_face_03 | CC0 1.0 |
+| litter | Poly Haven | https://polyhaven.com/a/brown_mud_leaves_01 | CC0 1.0 |
 
 Roller shutter, corrugated sheet, façade tile, rust, peeling paint, glaze, penny tile, canvas, cardboard and the product packaging sheet are original.
 

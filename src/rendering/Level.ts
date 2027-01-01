@@ -7,6 +7,8 @@ export const UPGRADES: { level: number; name: string }[] = [
   { level: 1, name: 'Modelled guns, vehicles and street objects in place of the simple shapes' },
   { level: 2, name: 'Layered materials: paint over primer over steel, render over concrete, with rust, silt, moss, dust and water lying on top by height' },
   { level: 2, name: 'Streets dry out after rain and dust settles; footprints and tyre marks press the top layer down' },
+  { level: 3, name: 'Photographs on every surface at their real size, with height, occlusion and roughness worked out of the picture, from three sides on curved things' },
+  { level: 3, name: 'The tropics: mildew, sun-bleached paint, water beading on cold metal and tile. 16 samples along slanted surfaces' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];

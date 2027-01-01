@@ -1,6 +1,6 @@
 import { uLevel } from './Level';
 import * as THREE from 'three';
-import { U } from './Materials';
+import { anisotropy, U } from './Materials';
 import { clamp, damp } from '../core/util';
 export interface Quality { scale: number; msaa: number; refl: number; fog: number; ao: boolean; bloom: boolean; tex: number; peds: number; cars: number; view: number }
 export const PRESETS: Record<string, Quality> = {
@@ -62,7 +62,7 @@ export class Renderer {
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, dt: number, lumAt: number, dens: number) {
     const g = this.gl; g.info.reset(); this.frame++; cam.layers.enable(1); cam.layers.enable(2); const target = (1.3 - 0.3 * U.uNight.value) * clamp(0.62 / (0.16 + lumAt * 0.9), 0.5, 2.1); this.exposure = dt > 5 || this.snap ? target : damp(this.exposure, target, 1.1, dt); this.snap = false;
     if (this.refl && cam.position.y > 0.05 && cam.position.y < 9 && !(this.drop.half && this.frame & 1)) { const L = uLevel.value; /* a reflection is too small and wet to show layers */ if (L > 1) uLevel.value = 1; this.onMirror?.(true); this.mirror(scene, cam); this.onMirror?.(false); uLevel.value = L; } U.uReflOn.value = this.refl && cam.position.y < 9 ? 1 : 0;
-    g.setRenderTarget(this.main); g.clear(); g.render(scene, cam);
+    anisotropy(g); g.setRenderTarget(this.main); g.clear(); g.render(scene, cam);
     const f = this.fogM.uniforms; f.tD.value = this.main.depthTexture; f.cam.value.setFromMatrixPosition(cam.matrixWorld); f.iVP.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); f.px.value.set(1 / this.w, 1 / this.h); f.STEPS.value = this.q.fog; f.uAO.value = this.q.ao ? 1 : 0; f.fy.value = cam.projectionMatrix.elements[5]; f.uDens.value = dens; this.pass(this.fogM, this.half);
     let src: THREE.Texture = this.main.texture, sw = this.w, sh = this.h; const D = this.downM.uniforms; this.down.forEach((t, i) => { D.t.value = src; D.px.value.set(1 / sw, 1 / sh); D.first.value = i ? 0 : 1; this.pass(this.downM, t); src = t.texture; sw = t.width; sh = t.height; });
     const P = this.upM.uniforms; for (let i = this.up.length - 1; i >= 0; i--) { P.t.value = src; P.b.value = this.down[i].texture; P.px.value.set(1 / sw, 1 / sh); this.pass(this.upM, this.up[i]); src = this.up[i].texture; sw = this.up[i].width; sh = this.up[i].height; }

@@ -4,15 +4,24 @@ import layers from '../environment/layers.json';
  * through, what settled on top), and each layer has its own colour, roughness and height. Layers meet where their heights
  * cross, never by fading: grit fills the pores first and the high grains stick out.
  */
-export const KIND: Record<string, number> = { asphalt: 2, pavement: 2, slate: 2, plaster: 1, panel: 1, streaked: 1, concrete: 2, paint: 1, brick: 2, mosaic: 2, metal: 3, brushed: 4, diamond: 4, wood: 5, oldwood: 5, parquet: 5, terracotta: 2, lino: 2, marble: 2, ceiling: 1, fabric: 6, rubber: 6, plastic: 6, shutter: 3, corrugated: 3, facadetile: 2, rust: 4, peeling: 3, glaze: 2, penny: 2, canvas: 6, cardboard: 6, goods: 0 };
+export const KIND: Record<string, number> = { asphalt: 2, pavement: 2, slate: 2, plaster: 1, panel: 1, streaked: 1, concrete: 2, paint: 1, brick: 2, mosaic: 2, metal: 3, brushed: 4, diamond: 4, wood: 5, oldwood: 5, parquet: 5, terracotta: 2, lino: 2, marble: 2, ceiling: 1, fabric: 6, rubber: 6, plastic: 6, shutter: 3, corrugated: 3, facadetile: 2, rust: 4, peeling: 3, glaze: 2, penny: 2, canvas: 6, cardboard: 6, goods: 0, sand: 2, gravel: 2, moss: 2, grass: 7, rock: 2, litter: 7 };
 /** how much light real ones give back, where the texture was made brighter or darker than life */
 const ALBEDO: Record<string, number> = { asphalt: 0.085, concrete: 0.3, pavement: 0.25, slate: 0.2, panel: 0.34, streaked: 0.27, ceiling: 0.75 };
 /** per texture: average brightness, contrast, correction to the real albedo, kind */
 export function layerStats(data: Uint8Array, size: number) {
   return layers.map((l, i) => { let s = 0, q = 0, n = 0; for (let k = size * size * 4 * i; k < size * size * 4 * (i + 1); k += 4 * 97) { const r = data[k] / 255, g = data[k + 1] / 255, b = data[k + 2] / 255, v = r * r * 0.3 + g * g * 0.59 + b * b * 0.11; s += v; q += v * v; n++; } const m = s / n, sd = Math.sqrt(Math.max(q / n - m * m, 1e-6)); return [m, 1 / (sd * 4 + 0.01), (ALBEDO[l.name] ?? m) / m, KIND[l.name] ?? 2] as [number, number, number, number]; });
 }
+/** how far the second copy of a picture is moved, in parts of its size: whole tiles, courses or boards, so that joints still meet. Nothing for what is printed or one piece */
+const SHIFT: Record<string, [number, number]> = { asphalt: [0.37, 0.61], pavement: [1 / 3, 0.5], slate: [1 / 3, 2 / 3], plaster: [0.41, 0.53], panel: [1 / 3, 2 / 3], streaked: [0.43, 0.29], concrete: [0.37, 0.61], paint: [0.31, 0.57], mosaic: [0.3, 0.7], metal: [0.37, 0.61], terracotta: [0.4, 0.6], marble: [0.37, 0.61], rust: [0.37, 0.61], canvas: [0.37, 0.61], oldwood: [0.43, 0.31], sand: [0.37, 0.61], gravel: [0.37, 0.61], moss: [0.37, 0.61], grass: [0.37, 0.61], rock: [0.37, 0.61], litter: [0.37, 0.61] };
+export const shifts = () => layers.map((l) => SHIFT[l.name] ?? [0, 0]);
 const L = (n: string) => layers.findIndex((l) => l.name == n), f = (x: number) => x.toFixed(4);
 const tex = (n: string) => `textureGrad(uAlb,vec3(vU/${f(layers[L(n)].size)},${L(n)}.),gx/${f(layers[L(n)].size)},gy/${f(layers[L(n)].size)}).rgb`, nor = (n: string) => tex(n).replace('uAlb', 'uNrm');
+/** a picture laid flat over the world, for what lies on top: silt, moss, gravel. a = height */
+const over = (n: string, uv: string) => `texture(uAlb,vec3(${uv}/${f(layers[L(n)].size)},${L(n)}.))`;
+/** a picture from three sides, for curved things. o in metres */
+export const TRI = /* glsl */ `uniform highp sampler2DArray uAlb,uNrm;
+vec4 hkTri(vec3 o,vec3 n,float size,float l){ vec3 w=pow(abs(n),vec3(6.)); w/=w.x+w.y+w.z; o/=size; return texture(uAlb,vec3(o.zy,l))*w.x+texture(uAlb,vec3(o.xz,l))*w.y+texture(uAlb,vec3(o.xy,l))*w.z; }\n`;
+const PIC = (n: string) => `${L(n)}.`;
 /** shared by every LEVEL 2 shader */
 export const LAYER_FN = /* glsl */ `
 float hkMeet(float top,float base,float soft){ return clamp((top-base)/soft+.5,0.,1.); }
@@ -21,11 +30,16 @@ float hkTurn(vec3 n,vec3 p){ vec3 a=dFdx(n),b=dFdy(n),c=dFdx(p),d=dFdy(p); retur
 /* normal of a height in metres */
 vec3 hkRelief(vec3 n,vec3 p,float h){ vec3 a=dFdx(p),b=dFdy(p); float s=dFdx(h),t=dFdy(h); vec3 r=cross(b,n),q=cross(n,a); float d=dot(a,r); return normalize(abs(d)*n-sign(d)*(s*r+t*q)); }
 `;
-export const LAYER_DECL = `uniform vec4 uLum[${layers.length}]; uniform sampler2D uTrack; uniform vec4 uTrackW; varying vec4 vEd; float hkMet; float hkBump;\n`;
+export const LAYER_DECL = `uniform vec4 uLum[${layers.length}]; uniform sampler2D uTrack; uniform vec4 uTrackW; uniform vec2 uShift[${layers.length}]; varying vec4 vEd; float hkMet; float hkBump;\n`;
 /** runs instead of the single material. In: q, li, al (linear), nr, an, wq, up. Out: diffuseColor, hkRough, hkNs, hkPud, hkWetF, hkMet, hkBump */
 export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
 { vec4 st=uLum[li]; float kd=st.w, e=vTint.a, far=length(vViewPosition), near=1.-smoothstep(9.,26.,far); vec2 gx=dFdx(vU),gy=dFdy(vU);
- float h=clamp(.5+(dot(al,vec3(.3,.59,.11))-st.x)*st.y,0.,1.); al*=st.z*vTint.rgb; hkNs=vec3(nr.rg*2.-1.,1.); float ro=nr.b; hkMet=0.; hkBump=0.; hkPud=0.;
+ float h=clamp(.5+(dot(al,vec3(.3,.59,.11))-st.x)*st.y,0.,1.),pic=step(2.5,uLevel),hole_=0.,hkBase=0.;
+ if(pic>.5){ /* LEVEL 3: the picture gives height (alpha of uAlb) and occlusion (alpha of uNrm). A second copy, moved by whole tiles, breaks up the repeat */
+  float z=uSize[li]; vec2 qq=vU/z,ga=gx/z,gb=gy/z,sh=uShift[li].xy; vec4 pa=textureGrad(uAlb,vec3(qq,vLay),ga,gb),pn=textureGrad(uNrm,vec3(qq,vLay),ga,gb); if(sh.x>0.){ float k=texture2D(uMask,wq*.083/max(z*.4,1.)+.13).b; k=clamp((k-.5)*7.+.5,0.,1.); if(k>.001){ vec4 qa=textureGrad(uAlb,vec3(qq+sh,vLay),ga,gb),qn=textureGrad(uNrm,vec3(qq+sh,vLay),ga,gb); float m=clamp((k-.5)*2.2+.5+(qa.a-pa.a)*1.2*(1.-abs(k*2.-1.)),0.,1.); pa=mix(pa,qa,m); pn=mix(pn,qn,m); } }
+  al=pa.rgb*pa.rgb; h=pa.a; hole_=1.-pn.a; nr=pn.rgb; al*=1.-.75*hole_;
+  if(li==0){ /* the stones in the tar: about a centimetre each */ vec4 ag=${over('gravel','vU*4.6')}; al*=mix(1.,.55+.95*ag.a,.8); h=mix(h,ag.a,.6); hkBase=.0016*ag.a*near; } }
+ al*=st.z*vTint.rgb; hkNs=vec3(nr.rg*2.-1.,1.); float ro=nr.b; if(pic>.5){ /* hollows are rough; what stands up is rubbed smooth */ float me=step(2.5,kd)*step(kd,4.5); ro=clamp(ro+(.5-h)*mix(.22,.34,me)+hole_*.3,.04,1.); hkNs.xy*=1.25; } hkMet=0.; hkBump=hkBase; hkPud=0.;
  /* two sizes at once: about 2 m and about 40 m, with one between */
  vec3 t2=texture2D(uMask,wq*.47+.21).rgb, t9=texture2D(uMask,wq*.11).rgb, t40=texture2D(uMask,wq*.0237+.61).rgb, ts=texture2D(uMask,wq*vec2(.5,.13)+.37).rgb;
  float n2=(t2.b-.5)*7., n9=(t9.b-.5)*7., n40=(t40.b-.5)*7., nn=.5*n2+.62*n9+.5*n40;
@@ -61,17 +75,21 @@ export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
  { /* soot and rain streaks down the walls, thick in the pores */
   float gr=(1.-up)*e*(smoothstep(.1,2.2,(ts.g-.2)*12.+n40*.5)*.75+low*.8+.12)+nook*.5+(1.-e)*.06; float c=hkMeet(gr,.28+h*.75,.42)*.82; if(kd<.5) c*=.35; al=mix(al,mix(vec3(.052,.046,.038),al*.35,.35),c); ro=mix(ro,.9,c*.8); hkMet*=1.-c*.8; }
  { /* moss and algae: damp feet of walls, ledges high up, cracks first */
-  float y=vW.y-.12, pl=step(5.,y)*up; float m=e*(1.-smoothstep(.0,.9,y))*.75+e*pl*.5+(n9*.16+n40*.26+n2*.08+(t2.r-.5)*.5)*(1.-.75*smoothstep(.6,2.2,y)*(1.-pl))-.66-step(5.5,kd)*.5-step(2.5,kd)*.25; float c=e*hkMeet(m,h*.55,.22); if(c>.001){ vec3 g=mix(vec3(.028,.033,.018),vec3(.072,.080,.042),clamp(t2.r*1.6-.3+n9*.1,0.,1.)); al*=1.-.4*smoothstep(.0,.4,c)*(1.-smoothstep(.4,.9,c)); al=mix(al,g,smoothstep(.25,.75,c)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.004*c*(.6+.8*t2.r); hkNs.xy*=1.-.6*c; } }
+  float y=vW.y-.12, pl=step(5.,y)*up; float m=e*(1.-smoothstep(.0,.9,y))*.75+e*pl*.5+(n9*.16+n40*.26+n2*.08+(t2.r-.5)*.5)*(1.-.75*smoothstep(.6,2.2,y)*(1.-pl))-.66-step(5.5,kd)*.5-step(2.5,kd)*.25; float c=e*hkMeet(m,h*.55,.22); if(c>.001){ vec3 g=mix(vec3(.028,.033,.018),vec3(.072,.080,.042),clamp(t2.r*1.6-.3+n9*.1,0.,1.)); al*=1.-.4*smoothstep(.0,.4,c)*(1.-smoothstep(.4,.9,c)); if(pic>.5){ vec4 m3=${over('moss','wq*1.6')}; vec3 mm=m3.rgb*m3.rgb; g=mix(g*(.35+1.5*m3.a),mm*vec3(.62,.80,.42),.45); hkBump+=.005*c*m3.a; } al=mix(al,g,smoothstep(.25,.75,c)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.004*c*(.6+.8*t2.r); hkNs.xy*=1.-.6*c; } }
  { /* dust and silt: full on the flat, thin above 40 degrees, none on walls */
-  float am=flatness*(e>.3?.50:.20)+nook*.3*up+n2*.13+n9*.1+n40*.08-rim*.5; float c=hkMeet(am,.30+h*.45,.16)*flatness; vec3 du=mix(vec3(.245,.22,.18),vec3(.085,.074,.058),uWet*e*.85); al*=1.-.35*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.8,c))*near; al=mix(al,du*(.8+.45*t2.r),c*(e>.3?.9:.6)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.0022*c; hkNs.xy*=1.-.5*c; }
- /* ---- water: soaks what is porous, films what is not */
+  float am=flatness*(e>.3?.50:.20)+nook*.3*up+n2*.13+n9*.1+n40*.08-rim*.5; float c=hkMeet(am,.30+h*.45,.16)*flatness; vec3 du=mix(vec3(.245,.22,.18),vec3(.085,.074,.058),uWet*e*.85); al*=1.-.35*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.8,c))*near; if(pic>.5){ vec4 s3=${over('sand','wq')}; du*=.45+1.1*s3.a; du=mix(du,du*s3.rgb*s3.rgb/max(dot(s3.rgb*s3.rgb,vec3(.33)),.02),.5); hkBump+=.002*c*s3.a; } al=mix(al,du*(.8+.45*t2.r),c*(e>.3?.9:.6)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.0022*c; hkNs.xy*=1.-.5*c; }
+ /* ---- LEVEL 3: the tropics. Mildew in black specks where walls stay damp, paint bleached by the sun, and in the heat of a wet night, water beading and running on cold metal and tile */
+ if(pic>.5&&kd>.5){ float y=vW.y; float mi=e*(1.-up)*step(kd,2.5)*smoothstep(.35,1.5,n9*.8+n40*.6+low*.8+smoothstep(.3,1.2,(ts.g-.2)*12.)*.5); float sp=smoothstep(.62,.80,texture2D(uMask,wq*1.3).r+.25*(1.-h))*mi; al=mix(al,vec3(.022,.024,.02),sp*.75); ro=mix(ro,.95,sp);
+  float su=e*(1.-low)*smoothstep(-.4,.9,n40*.6+up)*step(kd,3.5)*step(.5,kd); al=mix(al,vec3(dot(al,vec3(.33)))*1.12+.01,su*.22);
+  float cold=e*(1.-up)*max(step(2.5,kd)*step(kd,4.5),step(24.5,vLay)*step(vLay,25.5)*.7)*max(uWet,.25*uNight)*near; if(cold>.02){ vec2 cq=wq*vec2(150.,110.); vec3 dz=texture2D(uMask,wq*vec2(9.,7.)).rgb; float be=smoothstep(.56,.66,dz.b); vec2 rn=vec2(floor(wq.x*46.),0.); float ru_=fract(sin(rn.x*127.1)*43758.5),tr=step(.86,ru_)*smoothstep(.45,.1,abs(fract(wq.x*46.)-.5))*smoothstep(.2,.9,fract(wq.y*.6+ru_*7.)); float wd=max(be*.7,tr)*cold; ro=mix(ro,.06,wd); hkBump+=.0012*wd; al*=1.-.18*wd; } }
+/* ---- water: soaks what is porous, films what is not */
  float wet=uWet*e; hkWetF=wet; float run=.35+.65*up+.25*smoothstep(.3,1.6,(ts.g-.2)*12.); al*=mix(1.,mix(.9,.55,smoothstep(.3,.8,ro)),wet*min(run,1.)); ro=mix(ro,mix(.34,.14,t9.r),wet*min(run,1.)*mix(.8,.55,smoothstep(.75,.95,ro)));`}
  hkRough=clamp(ro,.04,1.); hkBump*=1.-smoothstep(7.,20.,far); diffuseColor.rgb=max(al,vec3(.004)); }
 `;
 const GROUND = /* glsl */ `
  float road=step(vW.y,.06)*step(abs(vW.x),4.87)*step(abs(vW.z),65.), lx=abs(abs(vW.x)-1.75), lane=road*exp(-pow((lx-.74)/.24,2.)), oil=road*exp(-pow(lx/.34,2.)), gut=road*smoothstep(4.05,4.7,abs(vW.x));
  if(road>.5){ /* trenches that were dug and filled again, each with its own asphalt and a tar seam */
-  vec2 cs=vec2(4.87,8.3),ci=floor(vW.xz/cs),cf=vW.xz-ci*cs; vec3 r=fract(sin(vec3(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)),dot(ci,vec2(419.2,371.9))))*43758.5453); if(r.x>.52){ vec2 hs=vec2(.45+1.1*r.y,1.1+2.4*r.z),c=vec2(1.7+1.4*r.z,2.4+3.4*r.y); vec2 d2=abs(cf-c)-hs; float d=max(d2.x,d2.y)+(t2.r-.5)*.05; float in_=1.-smoothstep(-.006,.006,d),seam=1.-smoothstep(.018,.03,abs(d)); al=mix(al,al*(r.y>.5?.6:1.45),in_); ro=mix(ro,ro+.06,in_); al=mix(al,vec3(.018),seam); ro=mix(ro,.3,seam); hkBump+=.004*in_+.005*seam; h=mix(h,.75,seam); } }
+  vec2 cs=vec2(4.87,8.3),ci=floor(vW.xz/cs),cf=vW.xz-ci*cs; vec3 r=fract(sin(vec3(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)),dot(ci,vec2(419.2,371.9))))*43758.5453); if(r.x>.52){ vec2 hs=vec2(.45+1.1*r.y,1.1+2.4*r.z),c=vec2(1.7+1.4*r.z,2.4+3.4*r.y); vec2 d2=abs(cf-c)-hs; float d=max(d2.x,d2.y)+(t2.r-.5)*.05; float in_=1.-smoothstep(-.006,.006,d),seam=1.-smoothstep(.018,.03,abs(d)); al=mix(al,al*(r.y>.5?.6:1.45),in_); ro=mix(ro,ro+.06,in_); if(pic>.5&&r.y<=.5){ vec4 g3=${over('gravel','vW.xz*1.9')}; float gv=dot(g3.rgb*g3.rgb,vec3(.33)); al=mix(al,vec3(.05)+gv*.34,in_*.75); hkBump+=.004*in_*g3.a*near; } al=mix(al,vec3(.018),seam); ro=mix(ro,.3,seam); hkBump+=.004*in_+.005*seam; h=mix(h,.75,seam); } }
  { /* cracks */ float k=abs(t9.b-.5+(t2.b-.5)*.10+(t2.r-.5)*.05); float cw=(1.-smoothstep(.0,.011,k))*smoothstep(.15,.8,n40*.7+n2*.15)*step(.1,e); al*=1.-.7*cw; h*=1.-cw; ro=mix(ro,.97,cw); hkNs.xy*=1.-cw; hkBump-=.0015*cw*near; }
  al*=1.+lane*.10; ro-=lane*.1; al*=1.-.5*oil*smoothstep(-.6,1.,n2*.5+n9*.5); ro-=.12*oil;
  /* feet and tyres press the top layer down */
@@ -80,7 +98,7 @@ const GROUND = /* glsl */ `
  float pd=texture2D(uPuddle,vW.xz*.085).r*.62+texture2D(uMask,vW.xz*.031).r*.5; float hole=smoothstep(.1,.75,pd+.18);
  /* silt: in the gutters and where puddles stand and dry, pores first, off the wheel lanes */
  float am=e*(smoothstep(.46,.72,pd)*.30+gut*.52+.10)+(1.-e)*.05+n2*.035+(tf.b-.5)*.22+n9*.05+n40*.05-lane*.25-oil*.1-press*.8; float c=hkMeet(am,.34+h*.45,.42)*flatness; vec3 du=mix(vec3(.25,.22,.175),vec3(.088,.075,.056),uWet*e);
- al*=1.-.4*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.85,c))*near; al=mix(al,du*(.72+.45*t2.r),c*.78); ro=mix(ro,.95,c); hkBump+=.0035*c+tk.g*.003; hkNs.xy*=1.-.55*c;
+ al*=1.-.4*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.85,c))*near; if(pic>.5){ vec4 s3=${over('sand','vW.xz')}; du*=.4+1.2*s3.a; du=mix(du,du*s3.rgb*s3.rgb/max(dot(s3.rgb*s3.rgb,vec3(.33)),.02),.5); hkBump+=.003*c*s3.a*near; } al=mix(al,du*(.72+.45*t2.r),c*.78); ro=mix(ro,.95,c); hkBump+=.0035*c+tk.g*.003; hkNs.xy*=1.-.55*c;
  { float m=e*(gut*.42+(1.-road)*.05)+n9*.10+n40*.22+n2*.05+(tf.b-.5)*.3-.50-lane-press*.5; float g=e*hkMeet(m,h*.6,.3); al=mix(al,mix(vec3(.030,.036,.016),vec3(.075,.088,.038),clamp(t2.r*1.6-.3,0.,1.)),smoothstep(.2,.9,g)*.85); ro=mix(ro,.95,g); hkBump+=.003*g; }
  /* a thin film of dust over everything dry; a sole lifts it */
  { float f=dry*(1.-press)*(1.-lane*.7)*hkMeet(.34+n9*.05,h*.8,.5)*.45*(1.-c); al=mix(al,vec3(.25,.225,.185),f*.5); ro=mix(ro,.95,f*.6); al*=1.-press*dry*.22; }
@@ -93,7 +111,7 @@ export const NOISE3 = /* glsl */ `float mH(vec3 p){ p=fract(p*.3183+.1); p*=17.;
 float mN(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(mH(i),mH(i+vec3(1,0,0)),f.x),mix(mH(i+vec3(0,1,0)),mH(i+vec3(1,1,0)),f.x),f.y),mix(mix(mH(i+vec3(0,0,1)),mH(i+vec3(1,0,1)),f.x),mix(mH(i+vec3(0,1,1)),mH(i+vec3(1,1,1)),f.x),f.y),f.z); }\n`;
 /** road film, dust and rain on anything with wheels. o: place on the vehicle, ground at 0; n: which way it faces there */
 const ROAD = /* glsl */ `
- { float a=mN(o*2.3),b=mN(o*9.)*.6+mN(o*vec3(23.,11.,23.)+3.)*.4,c=mN(o*57.)*.5+mN(o*131.)*.3+mN(o*307.)*.2*nr_; c=mix(.5,c,nr_); float lo=1.-smoothstep(.10,.72+.3*a,o.y); float d=lo*(.38+.6*b)+.16*smoothstep(.55,.95,on.y)*a; float k=hkMeet(d,.40+.40*c,.62)*.72; vec3 mud=mix(vec3(.235,.205,.165),vec3(.075,.064,.05),uWet); diffuseColor.rgb=mix(diffuseColor.rgb,mud*(.8+.4*c),k); roughnessFactor=mix(roughnessFactor,mix(.95,.6,uWet),k); hkMt*=1.-k; hkBp+=.0006*k*nr_;
+ { float a=mN(o*2.3),b=mN(o*9.)*.6+mN(o*vec3(23.,11.,23.)+3.)*.4,c=mN(o*57.)*.5+mN(o*131.)*.3+mN(o*307.)*.2*nr_; c=mix(.5,c,nr_); float lo=1.-smoothstep(.10,.72+.3*a,o.y); float d=lo*(.38+.6*b)+.16*smoothstep(.55,.95,on.y)*a; float k=hkMeet(d,.40+.40*c,.62)*.72; vec3 mud=mix(vec3(.235,.205,.165),vec3(.075,.064,.05),uWet); if(uLevel>2.5&&nr_>.01){ vec4 s3=hkTri(o,on,.9,${PIC('sand')}); mud*=.4+1.2*s3.a; c=mix(c,s3.a,.6); k=hkMeet(d,.40+.40*c,.5)*.8; hkBp+=.0008*k*s3.a*nr_; } diffuseColor.rgb=mix(diffuseColor.rgb,mud*(.8+.4*c),k); roughnessFactor=mix(roughnessFactor,mix(.95,.6,uWet),k); hkMt*=1.-k; hkBp+=.0006*k*nr_;
    float film=(.10+.14*a)*(1.-uWet*.8); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.23,.21,.175),film*.35); roughnessFactor=mix(roughnessFactor,.6,film*.7);
    float w=uWet*smoothstep(-.35,.2,on.y+.2)*nr_*(1.-k); vec3 q=o*vec3(150.,110.,150.); float dr=mN(q)*.65+mN(q*2.1+5.)*.35; float bead=smoothstep(.60,.70,dr)*w; hkBp+=.0011*smoothstep(.56,.8,dr)*w; roughnessFactor=mix(roughnessFactor,.05,bead); }`;
 /** painted car bodies, bumpers, chrome, glass */
@@ -101,7 +119,7 @@ export const PAINTED = (glass: boolean) => /* glsl */ `
  float hkMt=metalness,hkBp=0.; if(uLevel>1.5){ vec3 o=vOb,on=normalize(vOn),far=vec3(length(vViewPosition)); float nr_=1.-smoothstep(5.,14.,far.x);
  ${glass ? '' : /* glsl */ `float turn=hkTurn(vWN,vW),px=length(dFdx(vW))+length(dFdy(vW)); float e=smoothstep(18.,90.,turn)*(1.-smoothstep(.01,.04,px)); float n1=mN(o*3.7+2.),n2=mN(o*17.),n3=mN(o*71.); float low=1.-smoothstep(.2,.6,o.y);
   /* paint, primer, steel: stone chips low down and on edges, long light scratches that only reach the primer */
-  float s=smoothstep(.90,.97,mN(vec3(o.x*30.,o.y*420.+o.z*6.,o.z*7.)))*smoothstep(.62,.8,n1); float w=max(e*.42+low*.16+n2*.34+n3*.30-.80,s*.07)*nr_; float p1=smoothstep(0.,.02,w),p2=smoothstep(.09,.11,w); vec3 bare=mix(vec3(.36,.355,.34),vec3(.54,.53,.51),p2); float ru=p2*smoothstep(.45,.7,n1)*(1.-step(.9,metalness)); bare=mix(bare,vec3(.20,.085,.04),ru); diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.1*n1),bare,p1); roughnessFactor=mix(roughnessFactor+.05*n2,mix(.6,mix(.3,.9,ru),p2),p1); hkMt=mix(hkMt,.9*p2*(1.-ru),p1); hkBp-=(.0002*p1+.0003*p2)*nr_;`}
+  float s=smoothstep(.90,.97,mN(vec3(o.x*30.,o.y*420.+o.z*6.,o.z*7.)))*smoothstep(.62,.8,n1); float w=max(e*.42+low*.16+n2*.34+n3*.30-.80,s*.07)*nr_; float p1=smoothstep(0.,.02,w),p2=smoothstep(.09,.11,w); vec3 bare=mix(vec3(.36,.355,.34),vec3(.54,.53,.51),p2); float ru=p2*smoothstep(.45,.7,n1)*(1.-step(.9,metalness)); bare=mix(bare,vec3(.20,.085,.04),ru); diffuseColor.rgb=mix(diffuseColor.rgb*(.94+.1*n1),bare,p1); roughnessFactor=mix(roughnessFactor+.05*n2,mix(.6,mix(.3,.9,ru),p2),p1); if(uLevel>2.5&&nr_>.01){ /* sprayed paint is never flat: orange peel, and the picture of real steel in the chips */ vec4 m3=hkTri(o,on,.3,${PIC('metal')}); diffuseColor.rgb*=mix(1.,.72+.56*m3.a,p1); hkBp+=.00003*m3.a*nr_; roughnessFactor+=.10*(.5-m3.a); } hkMt=mix(hkMt,.9*p2*(1.-ru),p1); hkBp-=(.0002*p1+.0003*p2)*nr_;`}
  ${ROAD} }`;
 /** guns and vehicle trim, where every part knows its roughness, metalness and bevels */
 export const TRIM = (car: boolean) => /* glsl */ `
@@ -115,6 +133,7 @@ export const TRIM = (car: boolean) => /* glsl */ `
   else if(vRM.y>-.5){ /* moulded polymer: pebbled, polished where it is held, white scuffs on corners */
    float w=e*.34+n2*.46+n1*.4-.84; float p=smoothstep(0.,.10,w); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.6+.035,p*.8); roughnessFactor=mix(roughnessFactor+.12*(n3-.5),.5,.45*smoothstep(.5,.8,n1)); hkBp+=.00008*n3*nr_; }
   else { float w=e*.38+n2*.44+n1*.4-.80; float p=smoothstep(0.,.12,w); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.20,.095)*(.7+.5*n2),p*.75); roughnessFactor=mix(roughnessFactor,.75,p); }
+  if(uLevel>2.5&&nr_>.01){ /* pictures at their real size: 0.3 m of metal or plastic, 0.35 m of wood */ float me=step(.3,vRM.y),wo=step(vRM.y,-.5); vec4 p3=hkTri(o,on,wo>.5?.35:.3,me>.5?${PIC('metal')}:(wo>.5?${PIC('wood')}:${PIC('plastic')})); float v=dot(p3.rgb*p3.rgb,vec3(.33)); diffuseColor.rgb*=mix(1.,wo>.5?clamp(v/.19,.35,1.7):.68+.64*p3.a,nr_); roughnessFactor+=(.5-p3.a)*(me>.5?.24:.16)*nr_; hkBp+=(wo>.5?.00012:.00004)*p3.a*nr_; }
   /* lint, carbon and old oil stay in the corners; rain stands on the rest in small drops */
   float g=hkMeet(in_*.8+(1.-e)*.12*smoothstep(.2,.9,on.y)+n1*.14,.36+.3*n3,.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.048,.04),g*.8); roughnessFactor=mix(roughnessFactor,.85,g*.8); hkMt*=1.-.8*g;
   float w=uRain*smoothstep(-.2,.5,on.y)*nr_; vec3 q=o*420.; float dr=mN(q); roughnessFactor=mix(roughnessFactor,.06,smoothstep(.72,.8,dr)*w); hkBp+=.0004*smoothstep(.68,.9,dr)*w;`} roughnessFactor=clamp(roughnessFactor,.04,1.); }`;
@@ -122,4 +141,5 @@ export const TRIM = (car: boolean) => /* glsl */ `
 export const WORN = /* glsl */ `
  if(uLevel>1.5){ float cl=1.-isSkin; vec3 b=vRest; float n1=mN(b*6.),n2=mN(b*31.)*.6+mN(b*83.)*.4; float y=b.y; float hem=(1.-smoothstep(.02,.34+.16*n1,y))*cl; float k=hem*hkMeet(hem*.8+n2*.3,.62,.5); vec3 mud=mix(vec3(.20,.178,.145),vec3(.055,.048,.04),uWet); diffuseColor.rgb=mix(diffuseColor.rgb,mud,k*.55); hkWear=k;
   float turn=hkTurn(vWN,vW); float rub=smoothstep(12.,60.,turn)*smoothstep(.45,.75,n2)*cl*(1.-smoothstep(4.,8.,length(vViewPosition))); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.02,rub*.5);
+  if(uLevel>2.5){ /* weave at 0.16 m a tile, fading out before it can shimmer */ float nw=(1.-smoothstep(2.2,5.5,length(vViewPosition)))*cl; if(nw>.01){ vec4 f3=hkTri(b,normalize(vRestN),.16,${PIC('fabric')}); diffuseColor.rgb*=1.+(f3.a-.5)*.42*nw; hkWeave=f3.a*nw; } }
   float up=normalize(vWN).y; float soak=cl*uRain*smoothstep(.35,.62,smoothstep(.0,.9,up)*.75+smoothstep(1.15,1.5,y)*.28+n2*.25-.12); soak=max(soak,cl*uWet*(1.-smoothstep(.05,.3+.2*n1,y))*.8); diffuseColor.rgb*=1.-.42*soak; hkSoak=soak; }`;
