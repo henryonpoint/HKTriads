@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.2
+
+- New models for Ah Man, Kwan, Auntie Ping and Sai Gau, made the same way as Kit's.
+- Thumbs no longer pinch, and lips part when people talk instead of stretching.
+- Passers-by keep out of the lane during the stand-off with Sai Gau; an umbrella could cut through the shot.
+- The place title no longer overlaps the first subtitle.
+
 ## 0.1.1
 
 New model for Kit: a realistic face, hair, knitwear and denim, on the same skeleton and animations, with blinking and talking.

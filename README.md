@@ -10,9 +10,9 @@ A third-person open-world crime game that runs in the browser. Yip Chun-kit is n
 | ![Mahjong parlour](docs/screens/parlour.webp) | ![Rooftops](docs/screens/rooftops.webp) |
 | ![Gunfight](docs/screens/gunfight.webp) | ![Driving](docs/screens/driving.webp) |
 
-Kit before and after the 0.1.1 model:
+Ah Man, Kwan, Auntie Ping and Sai Gau before and after the 0.1.2 models:
 
-![Kit before and after](docs/screens/kit_before_after.webp)
+![The cast before and after](docs/screens/cast_before_after.webp)
 
 All pictures are frames from the running game at the High preset (`tools/dev/screens.js`).
 

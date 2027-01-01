@@ -4,8 +4,8 @@ Licences and authors are in [CREDITS.md](CREDITS.md). Built files live in `publi
 
 | Output | Script | Input |
 |---|---|---|
-| `chars/*.glb`, 22 people and the base clips | `tools/build_characters.sh <dir>`, cast in `tools/cast.py` | npm `ara3d-data@1.4.0`, `rigcheck@0.1.2` |
-| `chars/kit.glb`, the player | `tools/build_hero.py <ara3d assets> <moves.glb> kit`, run after the cast script | `tools/source/kit.glb`, generated with Higgsfield; finger weights from `ara3d-data` |
+| `chars/*.glb`, 17 people and the base clips | `tools/build_characters.sh <dir>`, cast in `tools/cast.py` | npm `ara3d-data@1.4.0`, `rigcheck@0.1.2` |
+| `chars/{kit,man,kwan,ping,gau}.glb`, the five leads | `tools/build_hero.py <ara3d assets> <moves.glb> <id>` | `tools/source/<id>.glb`, generated with Higgsfield; finger weights from `ara3d-data` |
 | `tex/0–31`, decals, particles, masks | `tools/build_textures.py <package dir>` | npm `com.mavrodiev.asset-library@1.4.0` |
 | `tex/32`, packaging sheet, 64 products | `tools/build_goods.mjs`, art in `tools/goods.html` | original |
 | `signs/atlas.webp`, `src/environment/signs.json` | `tools/build_signs.mjs`, art in `tools/signs.html` | original |
@@ -16,7 +16,7 @@ To get the inputs, run `npm pack <name>@<version>` and unpack each into its own 
 
 ## Generated with Higgsfield
 
-One trial character, Kit, for 44 credits: reference image 1 (Seedream 5.5, text prompt only, no real person as reference), image to 3D 38 (Meshy 7), rigging 5. Checked in Blender and in the game before use. The rig has no fingers or face shapes; `tools/build_hero.py` adds them.
+Kit, Ah Man, Kwan, Auntie Ping and Sai Gau, 44 credits each, 220 in all: reference image 1 (Seedream 5.5, text prompt only, no real person as reference), image to 3D 38 (Meshy 7), rigging 5. Checked in Blender and in the game before use. The rig has no fingers or face shapes; `tools/build_hero.py` adds them, and stores a skin mask in the alpha of the colour map.
 
 ## Tools that were not used, and why
 
