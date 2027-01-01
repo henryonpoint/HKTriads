@@ -11,7 +11,7 @@ const QV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,
 export class Renderer {
   gl: THREE.WebGLRenderer; q: Quality; main: THREE.WebGLRenderTarget; half: THREE.WebGLRenderTarget; refl: THREE.WebGLRenderTarget; down: THREE.WebGLRenderTarget[] = []; up: THREE.WebGLRenderTarget[] = [];
   private quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); private qs = new THREE.Scene(); private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); private vcam = new THREE.PerspectiveCamera();
-  fogM: THREE.ShaderMaterial; downM: THREE.ShaderMaterial; upM: THREE.ShaderMaterial; outM: THREE.ShaderMaterial; exposure = 1; w = 1; h = 1; fx = { hurt: 0, fade: 0, desat: 0, focus: 0, bars: 0 }; bright = 1; frame = 0;
+  fogM: THREE.ShaderMaterial; downM: THREE.ShaderMaterial; upM: THREE.ShaderMaterial; outM: THREE.ShaderMaterial; exposure = 1; w = 1; h = 1; fx = { hurt: 0, fade: 0, desat: 0, focus: 0, bars: 0 }; bright = 1; frame = 0; /** what the governor has taken away for speed */ drop = { scale: 1, msaa: 9, half: false }; /** called round the mirror pass, which can do with simpler people */ onMirror: (on: boolean) => void;
   constructor(canvas: HTMLCanvasElement, q: Quality) {
     this.gl = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, depth: false }); this.gl.outputColorSpace = THREE.LinearSRGBColorSpace; this.gl.toneMapping = THREE.NoToneMapping; this.gl.info.autoReset = false; this.q = q;
     this.quad.frustumCulled = false; this.qs.add(this.quad); const M = (fs: string, u: any) => new THREE.ShaderMaterial({ vertexShader: QV, fragmentShader: 'precision highp float;varying vec2 vUv;\n' + fs, uniforms: u, depthTest: false, depthWrite: false });
@@ -42,11 +42,12 @@ export class Renderer {
       { tC: { value: null }, tH: { value: null }, tB: { value: null }, tA: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2() }, hpx: { value: new THREE.Vector2() }, expo: { value: 1 }, uTime: U.uTime, uNight: U.uNight, uBloom: { value: 0.16 }, hurt: { value: 0 }, fade: { value: 0 }, desat: { value: 0 }, focus: { value: 0 }, near: { value: 0.1 }, far: { value: 300 }, bars: { value: 0 }, bright: { value: 1 }, aa: { value: 0 } });
     this.resize();
   }
+  get msaa() { return Math.min(this.q.msaa, this.drop.msaa); }
   setQuality(q: Quality) { this.q = q; this.resize(); }
   resize() {
-    const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), pr = Math.min(devicePixelRatio, this.q.scale > 1 ? 2 : 1.5); this.gl.setPixelRatio(pr); this.gl.setSize(W, H, false); const w = (this.w = Math.round(W * pr * Math.min(1, this.q.scale))), h = (this.h = Math.round(H * pr * Math.min(1, this.q.scale)));
+    const W = Math.max(64, innerWidth), H = Math.max(64, innerHeight), pr = Math.min(devicePixelRatio, this.q.scale > 1 ? 2 : 1.5); this.gl.setPixelRatio(pr); this.gl.setSize(W, H, false); const w = (this.w = Math.round(W * pr * Math.min(1, this.q.scale) * this.drop.scale)), h = (this.h = Math.round(H * pr * Math.min(1, this.q.scale) * this.drop.scale));
     for (const t of [this.main, this.half, this.refl, ...this.down, ...this.up]) t?.dispose(); const o = { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter };
-    this.main = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.q.msaa }); this.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.half = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { ...o, count: 2, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
+    this.main = new THREE.WebGLRenderTarget(w, h, { ...o, depthBuffer: true, samples: this.msaa }); this.main.depthTexture = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.half = new THREE.WebGLRenderTarget(w >> 1, h >> 1, { ...o, count: 2, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
     this.refl = null; if (this.q.refl) { this.refl = new THREE.WebGLRenderTarget(Math.round(w * this.q.refl), Math.round(h * this.q.refl), { ...o, depthBuffer: true, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); }
     U.uRefl.value = this.refl?.texture ?? null; U.uReflOn.value = this.refl ? 1 : 0; this.down = []; this.up = []; for (let i = 1; i <= 6; i++) { const a = Math.max(2, w >> i), b = Math.max(2, h >> i); this.down.push(new THREE.WebGLRenderTarget(a, b, o)); if (i < 6) this.up.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }
@@ -59,11 +60,11 @@ export class Renderer {
   }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, dt: number, lumAt: number, dens: number) {
     const g = this.gl; g.info.reset(); this.frame++; cam.layers.enable(1); cam.layers.enable(2); const target = clamp(0.62 / (0.16 + lumAt * 0.9), 0.5, 2.1); this.exposure = dt > 5 ? target : damp(this.exposure, target, 1.1, dt);
-    if (this.refl && cam.position.y > 0.05 && cam.position.y < 9) this.mirror(scene, cam); U.uReflOn.value = this.refl && cam.position.y < 9 ? 1 : 0;
+    if (this.refl && cam.position.y > 0.05 && cam.position.y < 9 && !(this.drop.half && this.frame & 1)) { this.onMirror?.(true); this.mirror(scene, cam); this.onMirror?.(false); } U.uReflOn.value = this.refl && cam.position.y < 9 ? 1 : 0;
     g.setRenderTarget(this.main); g.clear(); g.render(scene, cam);
     const f = this.fogM.uniforms; f.tD.value = this.main.depthTexture; f.cam.value.setFromMatrixPosition(cam.matrixWorld); f.iVP.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); f.px.value.set(1 / this.w, 1 / this.h); f.STEPS.value = this.q.fog; f.uAO.value = this.q.ao ? 1 : 0; f.fy.value = cam.projectionMatrix.elements[5]; f.uDens.value = dens; this.pass(this.fogM, this.half);
     let src: THREE.Texture = this.main.texture, sw = this.w, sh = this.h; const D = this.downM.uniforms; this.down.forEach((t, i) => { D.t.value = src; D.px.value.set(1 / sw, 1 / sh); D.first.value = i ? 0 : 1; this.pass(this.downM, t); src = t.texture; sw = t.width; sh = t.height; });
     const P = this.upM.uniforms; for (let i = this.up.length - 1; i >= 0; i--) { P.t.value = src; P.b.value = this.down[i].texture; P.px.value.set(1 / sw, 1 / sh); this.pass(this.upM, this.up[i]); src = this.up[i].texture; sw = this.up[i].width; sh = this.up[i].height; }
-    const o = this.outM.uniforms; o.tC.value = this.main.texture; o.tH.value = this.half.textures[0]; o.tA.value = this.half.textures[1]; o.tB.value = src; o.tD.value = this.main.depthTexture; o.px.value.set(1 / this.w, 1 / this.h); o.hpx.value.set(1 / this.half.width, 1 / this.half.height); o.expo.value = this.exposure; o.near.value = cam.near; o.far.value = cam.far; o.aa.value = this.q.msaa ? 0 : 1; o.bright.value = this.bright; for (const k of ['hurt', 'fade', 'desat', 'focus', 'bars'] as const) o[k].value = this.fx[k]; this.pass(this.outM, null);
+    const o = this.outM.uniforms; o.tC.value = this.main.texture; o.tH.value = this.half.textures[0]; o.tA.value = this.half.textures[1]; o.tB.value = src; o.tD.value = this.main.depthTexture; o.px.value.set(1 / this.w, 1 / this.h); o.hpx.value.set(1 / this.half.width, 1 / this.half.height); o.expo.value = this.exposure; o.near.value = cam.near; o.far.value = cam.far; o.aa.value = this.msaa ? 0 : 1; o.bright.value = this.bright; for (const k of ['hurt', 'fade', 'desat', 'focus', 'bars'] as const) o[k].value = this.fx[k]; this.pass(this.outM, null);
   }
 }

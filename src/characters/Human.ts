@@ -27,11 +27,25 @@ export class Human {
   dist(h: { pos: THREE.Vector3 }) { return Math.hypot(h.pos.x - this.pos.x, h.pos.z - this.pos.z) + Math.abs(h.pos.y - this.pos.y) * 1.5; }
   dispose() { this.a.dispose(); }
 }
-/** follows a path on the nav grid */
-export class Mover { path: THREE.Vector3[] = []; goal: THREE.Vector3 | null = null; private re = 0; stuck = 0; arrived = true; private cur = 0;
+/** Follows a path on the nav grid, steps around people, and never stays stuck: without progress it sidesteps, then looks for a new way, then slips through whatever is pinning it. */
+export class Mover { path: THREE.Vector3[] = []; goal: THREE.Vector3 | null = null; arrived = true; private cur = 0; private ax = 0; private az = 0; private win = 0; private tries = 0; private side = 1; private sideT = 0; private slip = 0;
   constructor(private h: Human) {}
-  go(p: THREE.Vector3) { if (this.goal && this.goal.distanceToSquared(p) < 0.35 && !this.arrived) return true; const r = this.h.g.nav.path(this.h.pos, p); this.goal = p.clone(); this.arrived = !r; this.path = r ?? []; this.stuck = 0; return !!r; }
-  stop() { this.path = []; this.arrived = true; this.goal = null; }
+  go(p: THREE.Vector3) { if (this.goal && this.goal.distanceToSquared(p) < 0.35 && !this.arrived) return true; const r = this.h.g.nav.path(this.h.pos, p); this.goal = p.clone(); this.arrived = !r; this.path = r ?? []; this.mark(); return !!r; }
+  stop() { this.path = []; this.arrived = true; this.goal = null; this.tries = 0; this.slip = 0; }
+  private mark() { this.ax = this.h.pos.x; this.az = this.h.pos.z; this.win = 0; }
   /** walks; returns current speed */
-  tick(dt: number, speed: number, turn = 9, strafeAt?: THREE.Vector3) { const h = this.h; let v = 0; if (this.path.length && h.stun <= 0 && h.downT <= 0) { const t = this.path[0], dx = t.x - h.pos.x, dz = t.z - h.pos.z, d = Math.hypot(dx, dz); if (d < 0.3) { this.path.shift(); if (!this.path.length) this.arrived = true; } else { v = Math.min(speed, this.path.length == 1 ? Math.max(0.9, d * 3) : speed); this.cur = damp(this.cur, v, 7, dt); const dir = Math.atan2(dx, dz), ox = h.pos.x, oz = h.pos.z; h.g.nav.move(h.pos, (dx / d) * this.cur * dt, (dz / d) * this.cur * dt); if (Math.hypot(h.pos.x - ox, h.pos.z - oz) < this.cur * dt * 0.3) { this.stuck += dt; if (this.stuck > 0.7) { const g = this.goal; this.stop(); if (g) this.go(g); } } else this.stuck = 0; if (strafeAt) { h.face(strafeAt, dt); h.a.moveDir = Math.atan2(Math.sin(dir - h.yaw), Math.cos(dir - h.yaw)); } else { h.yaw = dampAngle(h.yaw, dir, turn, dt); h.a.moveDir = 0; } } } else this.cur = damp(this.cur, 0, 10, dt); h.a.speed = damp(h.a.speed, v ? this.cur : 0, 10, dt); return this.cur; }
+  tick(dt: number, speed: number, turn = 9, strafeAt?: THREE.Vector3) {
+    const h = this.h, g = h.g; let v = 0;
+    if (this.path.length && h.stun <= 0 && h.downT <= 0) {
+      const t = this.path[0], last = this.path.length == 1, dx = t.x - h.pos.x, dz = t.z - h.pos.z, d = Math.hypot(dx, dz); if (d < (last ? 0.3 : 0.42)) { this.path.shift(); if (!this.path.length) { this.arrived = true; this.tries = 0; } }
+      else {
+        v = Math.min(speed, last ? Math.max(0.9, d * 3) : speed); this.cur = damp(this.cur, v, 7, dt); const ux = dx / d, uz = dz / d; let mx = ux, mz = uz; this.slip -= dt; this.sideT -= dt;
+        if (this.slip <= 0) { // give way: people ahead push the heading sideways, the more the nearer they are
+          for (const o of g.humansNear(h.pos, 1.3)) { if (o == h || o.dead || (this.goal && Math.hypot(o.pos.x - this.goal.x, o.pos.z - this.goal.z) < 0.7)) continue; const ox = h.pos.x - o.pos.x, oz = h.pos.z - o.pos.z, l = Math.hypot(ox, oz) || 0.1; if (ox * ux + oz * uz > 0.35 * l) continue; const k = (1.3 - l) / l, s = Math.sign(ox * -uz + oz * ux || 1); mx += (ox * 0.5 - uz * l * s) * k; mz += (oz * 0.5 + ux * l * s) * k; }
+          if (this.sideT > 0) { mx = ux * 0.25 - uz * this.side; mz = uz * 0.25 + ux * this.side; } }
+        const l = Math.hypot(mx, mz) || 1, sx = (mx / l) * this.cur * dt, sz = (mz / l) * this.cur * dt; if (this.slip > 0) { h.pos.x += sx; h.pos.z += sz; } else g.nav.move(h.pos, sx, sz);
+        if ((this.win += dt) > 0.7) { const went = Math.hypot(h.pos.x - this.ax, h.pos.z - this.az); if (went < this.cur * 0.7 * 0.3) { this.tries++; if (this.tries == 1) { this.side *= -1; this.sideT = 0.5; } else if (this.tries == 2) { const q = this.goal; if (q) { const r = g.nav.path(h.pos, q); if (r) this.path = r; } } else { this.slip = 0.9; this.tries = 0; } } else if (went > this.cur * 0.7 * 0.7 && this.sideT <= 0) this.tries = 0; this.mark(); }
+        const dir = Math.atan2(mx, mz); if (strafeAt) { h.face(strafeAt, dt); h.a.moveDir = Math.atan2(Math.sin(dir - h.yaw), Math.cos(dir - h.yaw)); } else { h.yaw = dampAngle(h.yaw, dir, turn, dt); h.a.moveDir = 0; } } }
+    else { this.cur = damp(this.cur, 0, 10, dt); this.mark(); }
+    h.a.speed = damp(h.a.speed, v ? this.cur : 0, 10, dt); return this.cur; }
 }
