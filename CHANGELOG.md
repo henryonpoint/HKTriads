@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.6
+
+**LEVEL 2: nothing is made of one material any more.** The game now opens at LEVEL 2. Keys 0 to 5 still switch live; LEVEL 0 has not changed by a pixel.
+
+- **Walls and ground:** every surface has a base, wear and something lying on top, each with its own colour, roughness and height. Render flakes off concrete, paint chips to primer and then steel, rust runs where rain gets in. Silt and dust lie on the flat and not on walls; moss grows at damp feet and in cracks. The asphalt has dug-up patches with tar seams, cracks, oil and wheel lanes.
+- **Vehicles, weapons and people:** road dirt low on car bodies, stone chips, water beads; worn edges and scratches on guns; dusty or wet trouser legs, wet shoulders.
+- **Dry weather:** rain wets the street and it dries again, hollows last. Feet and tyres leave marks.
+- **Daylight:** press **T** for day, night or the clock, and **Y** for dry, rain or changing weather. In free roam an hour passes each minute, and the bed sleeps until morning or evening.
+
+**Fixes**
+
+- **The lane after the first fight:** walking could not step up a kerb, so Fuk Wing Lane shut you in. Kerbs, stairs and doorsteps now work at any speed.
+- **Flicker:** distant lit windows picked a new colour for every pixel and every frame. They are steady now, and so is the far skyline. Bright signs in puddles crawl less.
+- **Fighting:** a punch starts on the press of the button instead of its release. A light hit no longer cancels a punch already on its way. Thugs wind up so that you can see a blow coming, and take turns. Guarding when you see it coming counters.
+
 ## 0.1.5
 
 LEVEL 1 (press 1) now replaces the simple shapes you pass most with detailed models. LEVEL 0 has not changed by a pixel.

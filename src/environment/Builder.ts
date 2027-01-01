@@ -7,7 +7,7 @@ import { Rng, lin } from '../core/util';
 export type Tint = [number, number, number]; export type Kind = 'surf' | 'small' | 'ground' | 'sign' | 'win';
 export interface Collider { c: [number, number, number]; h: [number, number, number]; yaw: number; mat: string; cover?: boolean; rx?: number; rz?: number; ghost?: boolean }
 export interface Prop { id: string; m: THREE.Matrix4; c: Tint }
-interface Buf { pos: number[]; nor: number[]; uv: number[]; a: number[]; b: number[]; idx: number[]; /** quads that a modelled version replaces from LEVEL 1 on */ old: number[] }
+interface Buf { pos: number[]; nor: number[]; uv: number[]; a: number[]; b: number[]; /** where this corner lies on its box face, for worn edges: along, up, width, height */ e: number[]; idx: number[]; /** quads that a modelled version replaces from LEVEL 1 on */ old: number[] }
 export interface BoxOpt { lay?: string; tint?: Tint; wet?: number; skip?: string; kind?: 'surf' | 'small' | 'ground'; solid?: boolean | string; occ?: boolean; top?: string; cover?: boolean; uvw?: boolean; /** product on the packaging sheet, 0-63 */ cell?: number; /** slice of that product's label this quad shows */ cu?: [number, number] }
 const S: Record<string, number[]> = SIGNS as any; export const signSize = (id: string) => [S[id][4], S[id][5]];
 /** Accumulates static geometry into per-chunk merged meshes, and records colliders, light occluders and static lights on the way. */
@@ -17,12 +17,12 @@ export class Builder {
   /** run `f` in a local frame: origin (x,y,z), turned by yaw (0 = local +z faces world +z) */
   at(x: number, y: number, z: number, yaw: number, f: () => void) { this.st.push(this.m.clone()); this.ys.push(this.yaw); this.m.multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x, y, z)); this.yaw += yaw; f(); this.m.copy(this.st.pop()); this.yaw = this.ys.pop(); }
   w(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z).applyMatrix4(this.m); }
-  private buf(k: Kind, p: THREE.Vector3): Buf { const key = `${k}|${p.x < -8 ? 0 : p.x < 9 ? 1 : p.x < 31 ? 2 : 3}|${Math.floor((p.z + 80) / 27)}`; let b = this.bufs.get(key); if (!b) this.bufs.set(key, (b = { pos: [], nor: [], uv: [], a: [], b: [], idx: [], old: [] })); return b; }
+  private buf(k: Kind, p: THREE.Vector3): Buf { const key = `${k}|${p.x < -8 ? 0 : p.x < 9 ? 1 : p.x < 31 ? 2 : 3}|${Math.floor((p.z + 80) / 27)}`; let b = this.bufs.get(key); if (!b) this.bufs.set(key, (b = { pos: [], nor: [], uv: [], a: [], b: [], e: [], idx: [], old: [] })); return b; }
   quad(k: Kind, P: THREE.Vector3[], uv: number[], a: number[], lay = 0) {
     const b = this.buf(k, P[0]), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize(), i = b.pos.length / 3; this.quads++;
-    for (let j = 0; j < 4; j++) { b.pos.push(P[j].x, P[j].y, P[j].z); b.nor.push(n.x, n.y, n.z); b.uv.push(uv[j * 2], uv[j * 2 + 1]); b.a.push(...(a.length == 16 ? a.slice(j * 4, j * 4 + 4) : a)); b.b.push(lay); } (this.hide ? b.old : b.idx).push(i, i + 1, i + 2, i, i + 2, i + 3);
+    const W = this.edged ? Math.min(65535, Math.round(P[0].distanceTo(P[1]) * 500)) : 0, H = W && Math.min(65535, Math.round(P[0].distanceTo(P[3]) * 500)); b.e.push(0, 0, W, H, W, 0, W, H, W, H, W, H, 0, H, W, H); for (let j = 0; j < 4; j++) { b.pos.push(P[j].x, P[j].y, P[j].z); b.nor.push(n.x, n.y, n.z); b.uv.push(uv[j * 2], uv[j * 2 + 1]); b.a.push(...(a.length == 16 ? a.slice(j * 4, j * 4 + 4) : a)); b.b.push(lay); } (this.hide ? b.old : b.idx).push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
-  private splits: { g: THREE.BufferGeometry; n: number }[] = []; /** simple props on or off */ show(fine: boolean) { for (const s of this.splits) s.g.setDrawRange(0, fine ? s.n : Infinity); }
+  private edged = false; private splits: { g: THREE.BufferGeometry; n: number }[] = []; /** simple props on or off */ show(fine: boolean) { for (const s of this.splits) s.g.setDrawRange(0, fine ? s.n : Infinity); }
   props: Prop[] = []; private hide = 0; /** draws for LEVEL 0 only */
   old(f: () => void) { this.hide++; f(); this.hide--; }
   /** places a modelled object in the current frame; it appears from LEVEL 1 on and has no collider of its own */
@@ -30,11 +30,11 @@ export class Builder {
   /** textured quad in local space, corners counter-clockwise seen from the front; UVs in metres */
   q(a: number[], b: number[], c: number[], d: number[], o: BoxOpt = {}) { const P = [a, b, c, d].map((p) => this.w(p[0], p[1], p[2])), w = P[0].distanceTo(P[1]), h = P[0].distanceTo(P[3]), t = o.tint ?? [1, 1, 1], u = (P[0].x + P[0].z) * 0.713, v = P[0].y; if (o.cell != null) { const cu = o.cu ?? [0, 1], x = (o.cell % 8) / 8, y = (o.cell >> 3) / 8, e = 0.004, k = 0.125 - 2 * e, a0 = x + e + cu[0] * k, a1 = x + e + cu[1] * k; this.quad(o.kind ?? 'small', P, [a0, y + e + k, a1, y + e + k, a1, y + e, a0, y + e], [...t, o.wet ?? 0], LAYER.goods); return; } this.quad(o.kind ?? 'surf', P, [u, v, u + w, v, u + w, v + h, u, v + h], [...t, o.wet ?? 1], LAYER[o.lay ?? 'concrete']); }
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: BoxOpt = {}) {
-    const s = o.skip ?? '', t = o.top ? { ...o, lay: o.top } : o;
+    this.edged = true; const s = o.skip ?? '', t = o.top ? { ...o, lay: o.top } : o;
     if (!s.includes('f')) this.q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], o); if (!s.includes('b')) this.q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], o);
     if (!s.includes('r')) this.q([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], o); if (!s.includes('l')) this.q([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], o);
     if (!s.includes('t')) this.q([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], t); if (!s.includes('d')) this.q([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], o);
-    if (o.solid) this.solid(x0, y0, z0, x1, y1, z1, typeof o.solid == 'string' ? o.solid : 'concrete', o.occ ?? true, o.cover);
+    this.edged = false; if (o.solid) this.solid(x0, y0, z0, x1, y1, z1, typeof o.solid == 'string' ? o.solid : 'concrete', o.occ ?? true, o.cover);
   }
   cyl(x: number, y0: number, z: number, r: number, h: number, o: BoxOpt = {}, n = 8, r2 = r, cap = true) { for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832, b = ((i + 1) / n) * 6.2832; this.q([x + Math.sin(a) * r, y0, z + Math.cos(a) * r], [x + Math.sin(b) * r, y0, z + Math.cos(b) * r], [x + Math.sin(b) * r2, y0 + h, z + Math.cos(b) * r2], [x + Math.sin(a) * r2, y0 + h, z + Math.cos(a) * r2], o); if (cap) this.q([x, y0 + h, z], [x + Math.sin(a) * r2, y0 + h, z + Math.cos(a) * r2], [x + Math.sin(b) * r2, y0 + h, z + Math.cos(b) * r2], [x, y0 + h, z], o); } }
   /** straight tube between two points */
@@ -49,7 +49,7 @@ export class Builder {
   win(x0, y0, z, x1, y1, lit: number, seed = this.rng.next()) { const P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map((p) => this.w(p[0], p[1], z)); this.quad('win', P, [0, 0, 1, 0, 1, 1, 0, 1], [seed, lit, x1 - x0, y1 - y0]); }
   build(mats: Record<Kind, THREE.Material>, scene: THREE.Object3D) {
     for (const [key, b] of this.bufs) { const split = b.idx.length; if (b.old.length) { for (const i of b.old) b.idx.push(i); } const k = key.split('|')[0] as Kind, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(b.nor.map((v) => Math.round(v * 127))), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      if (k == 'win') g.setAttribute('aWin', new THREE.Float32BufferAttribute(b.a, 4)); else if (k == 'sign') { const n = b.a.length / 4, e = new Float32Array(n), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { e[i] = b.a[i * 4]; c.set(b.a.slice(i * 4 + 1, i * 4 + 4), i * 3); } g.setAttribute('aEm', new THREE.BufferAttribute(e, 1)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); } else { g.setAttribute('aTint', new THREE.Float32BufferAttribute(b.a, 4)); g.setAttribute('aLay', new THREE.Float32BufferAttribute(b.b, 1)); }
+      if (k == 'win') g.setAttribute('aWin', new THREE.Float32BufferAttribute(b.a, 4)); else if (k == 'sign') { const n = b.a.length / 4, e = new Float32Array(n), c = new Float32Array(n * 3); for (let i = 0; i < n; i++) { e[i] = b.a[i * 4]; c.set(b.a.slice(i * 4 + 1, i * 4 + 4), i * 3); } g.setAttribute('aEm', new THREE.BufferAttribute(e, 1)); g.setAttribute('color', new THREE.BufferAttribute(c, 3)); } else { g.setAttribute('aTint', new THREE.Float32BufferAttribute(b.a, 4)); g.setAttribute('aLay', new THREE.Float32BufferAttribute(b.b, 1)); g.setAttribute('aEd', new THREE.BufferAttribute(new Uint16Array(b.e), 4)); }
       g.setIndex(b.pos.length / 3 > 65535 ? new THREE.Uint32BufferAttribute(b.idx, 1) : new THREE.Uint16BufferAttribute(b.idx, 1)); g.computeBoundingSphere(); const m = new THREE.Mesh(g, mats[k]); m.matrixAutoUpdate = false; m.layers.set(k == 'small' ? 1 : k == 'ground' ? 2 : 0); m.name = key; if (split < b.idx.length) this.splits.push({ g, n: split }); if (k == 'ground') m.renderOrder = 1; scene.add(m); }
     this.bufs.clear(); onLevel(() => this.show(at(1))); this.show(at(1));
   }

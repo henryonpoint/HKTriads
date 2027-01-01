@@ -18,14 +18,14 @@
 - Fruit, fish balls and pots on the stalls are low in detail at LEVEL 0. Interiors are sparsely dressed.
 - Several crowd models repeat with different colours and proportions.
 
-- LEVEL 2 to 5 are empty. They are the place for the coming visual upgrades.
+- LEVEL 3 to 5 are empty. They are the place for the coming visual upgrades.
 - At LEVEL 0 the advert on the side of the bus is squashed until it cannot be read. LEVEL 1 fixes it.
 
 **Play**
 - Dialogue is subtitled, with no recorded voices. The crowd murmur is generic, not Cantonese.
 - Police are plain-clothes CID only. No uniformed officers or patrol cars.
 - Melee has no environmental finishers. Cars have no opening doors.
-- Time stays at night; rain varies. No full day cycle.
+- There is day, night and weather, but no sunrise, sunset or direct sun: daylight is overcast. The street life does not follow the clock.
 - Streaming is not built. The district loads once (about 44 MB of assets).
 
 **Not verified**
@@ -34,8 +34,8 @@
 
 ## Next
 
-1. Measure on real hardware and tune the presets. Fill LEVEL 2 to 5. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
+1. Measure on real hardware and tune the presets. Fill LEVEL 3 to 5. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
-5. Day cycle, then a second district with streaming.
+5. A second district with streaming.

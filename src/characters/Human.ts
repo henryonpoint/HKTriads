@@ -7,11 +7,11 @@ let UID = 1;
 /** Anything with a body: shared health, knock-back, knock-down, death and ray hit-tests. */
 export class Human {
   uid = UID++; pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0; hp = 100; max = 100; dead = false; downT = 0; stun = 0; crouching = false; side: 'kit' | 'civ' | 'rival' | 'triad' | 'police' = 'civ'; blocking = false; lastHit = 0; name = ''; onHurt: (h: Hurt) => void; onDeath: () => void; ko = false;
-  constructor(public g: Game, public a: Actor) { g.scene.add(a.root); a.onStep = () => this.step(); }
+  constructor(public g: Game, public a: Actor) { g.scene.add(a.root); a.onStep = (side) => this.step(side); }
   get fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   eye(o = new THREE.Vector3()) { return o.set(this.pos.x, this.pos.y + (this.crouching ? 0.95 : 1.52) * this.a.s, this.pos.z); }
   chest(o = new THREE.Vector3()) { return o.set(this.pos.x, this.pos.y + (this.downT > 0 || this.dead ? 0.25 : this.crouching ? 0.7 : 1.2) * this.a.s, this.pos.z); }
-  step() { const d = this.pos.distanceTo(this.g.audio.ear); if (d > 16) return; const s = this.a.speed, out = this.g.outdoors(this.pos); this.g.audio.sfx(this.g.surface(this.pos), this.pos, (0.1 + Math.min(s, 6) * 0.055) * (this.side == 'kit' ? 0.75 : 0.8), 1, 1.4); if (out && rand() < 0.4) this.g.audio.sfx('splash', this.pos, 0.03 + s * 0.012, 1.3, 1.3); if (out && s > 2.4) this.g.fx.splash(this.pos); }
+  step(side: number) { if (this.pos.distanceTo(this.g.cam.position) < 22) this.g.tracks.foot(this.pos, this.yaw, side, this.a.s); const d = this.pos.distanceTo(this.g.audio.ear); if (d > 16) return; const s = this.a.speed, out = this.g.outdoors(this.pos); this.g.audio.sfx(this.g.surface(this.pos), this.pos, (0.1 + Math.min(s, 6) * 0.055) * (this.side == 'kit' ? 0.75 : 0.8), 1, 1.4); if (out && rand() < 0.4) this.g.audio.sfx('splash', this.pos, 0.03 + s * 0.012, 1.3, 1.3); if (out && s > 2.4) this.g.fx.splash(this.pos); }
   /** segment test against body capsule and head; returns distance and part */
   ray(o: THREE.Vector3, d: THREE.Vector3, max: number): { t: number; part: Hurt['part'] } | null {
     if (this.ko && this.dead) return null; const dx = this.pos.x - o.x, dz = this.pos.z - o.z, L = d.x * d.x + d.z * d.z, t = L > 1e-6 ? (dx * d.x + dz * d.z) / L : 0; if (t < -0.5 || t > max + 0.5) return null; const px = o.x + d.x * t - this.pos.x, pz = o.z + d.z * t - this.pos.z, r = Math.hypot(px, pz), y = o.y + d.y * t - this.pos.y; if (r > 0.34) return null;

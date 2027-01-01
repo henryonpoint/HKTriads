@@ -45,8 +45,8 @@ Then open http://localhost:5173.
 
 | Key | Action | Key | Action |
 |---|---|---|---|
-| W A S D | Move | Left mouse | Strike / fire (hold for a heavy kick) |
-| Mouse | Look | Right mouse | Aim, or guard when unarmed |
+| W A S D | Move | Left mouse | Strike / fire (keep holding for a heavy kick) |
+| Mouse | Look | Right mouse | Aim, or guard when unarmed (just before a hit: counter) |
 | Shift | Sprint | R | Reload |
 | Alt / Caps | Walk slowly | 6–9, wheel | Choose weapon |
 | Space | Jump, vault, climb | H | Holster |
@@ -54,7 +54,8 @@ Then open http://localhost:5173.
 | X | Take or leave cover | V | Swap shoulder |
 | Q | Dodge | F | Enter or leave a vehicle |
 | E | Interact, talk, pick up | N | Horn |
-| 0–5 | LEVEL: visual upgrades, live | | |
+| 0–5 | LEVEL: visual upgrades, live | T | Time: clock, day, night |
+| Y | Weather: changes, dry, rain | | |
 | Enter | Skip a scene | Esc | Pause |
 
 ## Build and deploy

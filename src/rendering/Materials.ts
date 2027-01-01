@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import layers from '../environment/layers.json';
 import { asset } from '../core/util';
 import { uLevel } from './Level';
+import { LAYER_DECL, LAYER_FN, NOISE3, PAINTED, TRIM, WORN, layered, layerStats } from './Layers';
 export const LAYER: Record<string, number> = Object.fromEntries(layers.map((l, i) => [l.name, i]));
 export const MAXACT = 14, MAXCAR = 8;
 const blank3 = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); blank3.type = THREE.HalfFloatType; blank3.needsUpdate = true;
@@ -11,9 +12,10 @@ export const U = {
   uTime: { value: 0 }, uWet: { value: 1 }, uRain: { value: 0 }, uNight: { value: 1 }, uMask: { value: null as THREE.Texture }, uPuddle: { value: null as THREE.Texture },
   uRefl: { value: null as THREE.Texture }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uAct: { value: Array.from({ length: MAXACT }, () => new THREE.Vector4(0, -99, 0, 1)) }, uCar: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, 1, 0)) }, uCarS: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, -99, 0)) },
   uAlb: { value: null as THREE.Texture }, uNrm: { value: null as THREE.Texture }, uSize: { value: layers.map((l) => l.size) }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0, 0, 0) }, uLevel,
+  uLum: { value: layers.map(() => new THREE.Vector4(0.3, 2, 1, 2)) }, /** footprints and tyre marks round the camera: r pressed, g pushed up. uTrackW: centre, half size, on */ uTrack: { value: null as THREE.Texture }, uTrackW: { value: new THREE.Vector4(0, 0, 16, 0) },
 };
 const COMMON = /* glsl */ `
-uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun; uniform float uTime,uWet,uRain,uNight; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;
+uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun; uniform float uTime,uWet,uRain,uNight,uLevel; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;
 void hkVol(vec3 p,vec3 n,out vec3 E,out vec3 dir,out vec3 Ld,out vec3 avg){ vec3 t=(p-uVolMin)*uVolInv; vec4 r=texture(uVolR,t),g=texture(uVolG,t),b=texture(uVolB,t); avg=vec3(r.x,g.x,b.x);
  E=max(vec3(r.x+dot(r.yzw,n),g.x+dot(g.yzw,n),b.x+dot(b.yzw,n)),avg*.12); vec3 d=r.yzw*.3+g.yzw*.59+b.yzw*.11; float l=length(d); dir=d/max(l,1e-5); Ld=max(vec3(dot(r.yzw,dir),dot(g.yzw,dir),dot(b.yzw,dir)),0.)*2.; }
 float hkGGX(float a,float nh){ float a2=a*a,d=nh*nh*(a2-1.)+1.; return a2/(3.14159*d*d); }
@@ -37,18 +39,18 @@ function patch(m: THREE.MeshStandardMaterial, key: string, fn: (s: any) => void)
 }
 const TBN = `mat3 hkTBN(vec3 n,vec3 p,vec2 uv){ vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv); vec3 q=cross(b,n),r=cross(n,a); vec3 T=q*c.x+r*d.x,B=q*c.y+r*d.y; float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return mat3(T*k,B*k,n); }\n`;
 // attributes: aLay (layer), aTint (rgb tint, a = exposure to weather)
-const SURF_V = `attribute float aLay; attribute vec4 aTint; flat varying float vLay; varying vec4 vTint; varying vec2 vU;\n`;
+const SURF_V = `attribute vec4 aEd; varying vec4 vEd; attribute float aLay; attribute vec4 aTint; flat varying float vLay; varying vec4 vTint; varying vec2 vU;\n`;
 const SURF_F = `uniform highp sampler2DArray uAlb,uNrm; uniform float uSize[${layers.length}]; uniform sampler2D uMask,uPuddle; flat varying float vLay; varying vec4 vTint; varying vec2 vU; float hkRough; vec3 hkNs; float hkPud; float hkWetF;\n` + TBN;
-const SURF_MAP = (ground: boolean) => /* glsl */ `
+const SURF_MAP = (ground: boolean, prop: boolean) => /* glsl */ `
 { int li=int(vLay+.5); vec2 q=vU/uSize[li]; vec3 al=texture(uAlb,vec3(q,vLay)).rgb; vec3 nr=texture(uNrm,vec3(q,vLay)).rgb; al*=al; /* stored sRGB-ish */
  vec3 an=abs(vWN); vec2 wq=an.y>.6?vW.xz:(an.x>.6?vW.zy:vW.xy); vec3 mk=texture2D(uMask,wq*.11).rgb; vec3 mk2=texture2D(uMask,wq*vec2(.5,.13)+.37).rgb;
- float up=clamp(vWN.y,0.,1.); al*=mix(1.,.62+.62*mk.r,.75); float gr=smoothstep(.35,.9,mk2.g)*(1.-up)*vTint.a; al*=mix(vec3(1.),vec3(.55,.5,.44),gr*.75);
+ float up=clamp(vWN.y,0.,1.); if(uLevel>1.5) ${layered(ground, prop)} else { al*=mix(1.,.62+.62*mk.r,.75); float gr=smoothstep(.35,.9,mk2.g)*(1.-up)*vTint.a; al*=mix(vec3(1.),vec3(.55,.5,.44),gr*.75);
  hkRough=clamp(nr.b+.12*(mk.b-.5),.05,1.); hkNs=vec3(nr.rg*2.-1.,1.); hkPud=0.; float wet=uWet*vTint.a; hkWetF=wet;
  ${ground ? `float pd=texture2D(uPuddle,vW.xz*.085).r*.62+texture2D(uMask,vW.xz*.031).r*.5; hkPud=smoothstep(.56,.70,pd+vTint.r*0.)*wet; float damp=wet*smoothstep(.1,.75,pd+.18);
  al*=mix(1.,.5,damp); hkRough=mix(hkRough,mix(.34,.16,mk.r),damp); al*=mix(1.,.72,hkPud); hkRough=mix(hkRough,.035,hkPud); hkNs.xy*=mix(1.,.0,hkPud);
  if(uRain>.01){ vec2 rp=vec2(0.); for(int k=0;k<2;k++){ vec2 c=vW.xz*(k==0?2.1:3.3)+float(k)*7.3,id=floor(c),f=fract(c)-.5; float h=fract(sin(dot(id,vec2(127.1,311.7)))*43758.5),t=fract(uTime*(.9+h*.5)+h); vec2 o=vec2(fract(h*17.)-.5,fract(h*29.)-.5)*.5; vec2 d=f-o; float r=length(d),w=sin((r-t*.45)*46.)*smoothstep(.09,.0,abs(r-t*.45))*(1.-t); rp+=d/max(r,.01)*w; } hkNs.xy+=rp*uRain*.55*(.25+.75*hkPud); }`
     : `hkRough=mix(hkRough,mix(.3,.18,mk.r),wet*(.35+.65*up)); al*=mix(1.,.7,wet*(.35+.5*up));`}
- diffuseColor.rgb=al*vTint.rgb; }
+ diffuseColor.rgb=al*vTint.rgb; } }
 `;
 const ACT = /* glsl */ `
 uniform vec4 uAct[${MAXACT}]; uniform vec4 uCar[${MAXCAR}]; uniform vec4 uCarS[${MAXCAR}];
@@ -58,16 +60,16 @@ float hkActor(vec3 p,vec3 L){ float o=1.; L=normalize(vec3(L.x,max(L.y,.35),L.z)
 `;
 const REFL = /* glsl */ `
 uniform sampler2D uRefl; uniform mat4 uReflM; uniform float uReflOn;
-vec3 hkReflect(vec3 wn,float rough){ vec4 q=uReflM*vec4(vW.x,0.,vW.z,1.); vec2 uv=q.xy/q.w; float dist=q.w; vec2 off=wn.xz*vec2(.11,.16); uv+=off; float lod=clamp(rough*9.,0.,5.5); float sp=rough*.16; vec3 s=vec3(0.); float w=0.; for(int i=-2;i<=2;i++){ float k=float(i); float g=exp(-k*k*.35); s+=textureLod(uRefl,clamp(uv+vec2(0.,k*sp*.42),.002,.998),lod).rgb*g; w+=g; } return min(s/w,vec3(9.)); }
+vec3 hkReflect(vec3 wn,float rough){ vec4 q=uReflM*vec4(vW.x,0.,vW.z,1.); vec2 uv=q.xy/q.w; float dist=q.w; vec2 off=wn.xz*vec2(.11,.16); uv+=off; float lod=clamp(rough*9.,0.,5.5); float sp=rough*.16; vec3 s=vec3(0.); float w=0.; if(uLevel>.5){ /* round filter: square mip texels pulse as the view turns */ vec2 tx=exp2(lod)*.75/vec2(textureSize(uRefl,0)); for(int i=-2;i<=2;i++){ float k=float(i),g=exp(-k*k*.35); vec2 c=uv+vec2(0.,k*max(sp*.42,tx.y*.8)); for(int j=-1;j<=1;j++){ float b=j==0?1.:.6; s+=min(textureLod(uRefl,clamp(c+vec2(float(j)*tx.x,0.),.002,.998),lod).rgb,vec3(6.))*g*b; w+=g*b; } } return s/w; } for(int i=-2;i<=2;i++){ float k=float(i); float g=exp(-k*k*.35); s+=textureLod(uRefl,clamp(uv+vec2(0.,k*sp*.42),.002,.998),lod).rgb*g; w+=g; } return min(s/w,vec3(9.)); }
 `;
 /** `prop`: instanced models that can be tinted, and that fade between their detail stages with a dither */
 export function surfaceMaterial(ground = false, prop = false, two = false) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 1, metalness: 0, envMapIntensity: ground ? 0 : 0.8, side: two ? THREE.DoubleSide : THREE.FrontSide });
   return patch(m, ground ? 'ground' : prop ? 'prop' : 'surf', (s) => {
-    s.vertexShader = s.vertexShader.replace('//HK', '//HK\n' + SURF_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvLay=aLay;vTint=aTint;vU=uv;');
+    s.vertexShader = s.vertexShader.replace('//HK', '//HK\n' + SURF_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvEd=aEd*vec4(.002);vLay=aLay;vTint=aTint;vU=uv;');
     if (prop) { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec4 aInst; attribute mat4 aM; flat varying float vFade;').replace('#include <beginnormal_vertex>', 'vec3 hkS=vec3(length(aM[0].xyz),length(aM[1].xyz),length(aM[2].xyz)); vec3 objectNormal=normalize(mat3(aM)*(normal/(hkS*hkS)));').replace('#include <begin_vertex>', 'vec3 transformed=(aM*vec4(position,1.)).xyz;').replace('vU=uv;', 'float hkA=floor((uv.x+32.)/64.); vU=(uv-vec2(hkA*64.,0.))*(hkA>1.5?hkS.xz:hkA>.5?hkS.zy:hkS.xy)+aM[3].xz*.37;').replace('vTint=aTint;', 'vTint=vec4(aTint.rgb*(aTint.a<0.?vec3(1.):aInst.rgb),abs(aTint.a)); vFade=aInst.a;'); s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nflat varying float vFade;').replace('#include <map_fragment>', 'if(vFade<1.){ float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(vFade>0.?ig>=vFade:ig<-vFade) discard; }\n#include <map_fragment>'); }
-    s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\n' + SURF_F + (ground ? ACT + REFL : '')).replace('#include <map_fragment>', SURF_MAP(ground)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=hkRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=(vLay>10.5&&vLay<12.5)?.55:0.;')
-      .replace('#include <normal_fragment_maps>', `normal=normalize(hkTBN(normal,-vViewPosition,vU)*vec3(hkNs.xy*${ground ? '.9' : '1.1'},1.));`)
+    s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\n' + SURF_F + LAYER_DECL + LAYER_FN + (ground ? ACT + REFL : '')).replace('#include <map_fragment>', SURF_MAP(ground, prop)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=hkRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=uLevel>1.5?hkMet:(vLay>10.5&&vLay<12.5)?.55:0.;')
+      .replace('#include <normal_fragment_maps>', `normal=normalize(hkTBN(normal,-vViewPosition,vU)*vec3(hkNs.xy*${ground ? '.9' : '1.1'},1.)); if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBump);`)
       .replace('#include <lights_fragment_end>', LIGHT(ground ? `hkOcc=hkActor(vW,dir); if(uReflOn>.5){ float nv=max(dot(wn,wv),0.); float F=.03+.97*pow(1.-nv,5.); float k=F*mix(.35,1.,hkPud)*(1.-smoothstep(.12,.62,material.roughness))*hkWetF; reflectedLight.indirectSpecular+=hkReflect(wn-normalize(vWN),material.roughness)*min(k*1.5+hkPud*.03,1.)*mix(hkOcc,1.,.45); }` : ''));
   });
 }
@@ -76,21 +78,21 @@ export function signMaterial(map: THREE.Texture) {
   const m = new THREE.MeshStandardMaterial({ map, roughness: 0.35, envMapIntensity: 0.5 });
   return patch(m, 'sign', (s) => {
     s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute float aEm; varying float vEm;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm=aEm;');
-    s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nvarying float vEm;').replace('#include <emissivemap_fragment>', `float fk=1.; if(vEm<0.){ float n=sin(uTime*37.)*sin(uTime*23.7+1.)*sin(uTime*3.1); fk=n>.18?.25:1.; } totalEmissiveRadiance+=diffuseColor.rgb*abs(vEm)*uNight*fk; diffuseColor.rgb*=.6;`).replace('#include <lights_fragment_end>', LIGHT());
+    s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nvarying float vEm;').replace('#include <emissivemap_fragment>', `float fk=1.; if(vEm<0.){ float n=sin(uTime*37.)*sin(uTime*23.7+1.)*sin(uTime*3.1); fk=n>.18?.25:1.; } totalEmissiveRadiance+=diffuseColor.rgb*abs(vEm)*max(uNight,.3)*fk; diffuseColor.rgb*=.6;`).replace('#include <lights_fragment_end>', LIGHT());
   });
 }
 /** apartment windows: the room behind the glass is ray-traced per pixel, so it has parallax. aWin = seed, lit, width, height */
 export function windowMaterial() {
   const m = new THREE.MeshStandardMaterial({ color: 0x0c1013, roughness: 0.07, envMapIntensity: 1.3 });
   return patch(m, 'win', (s) => {
-    s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec4 aWin; varying vec4 vWin; varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin=aWin;vU=uv;');
-    s.fragmentShader = s.fragmentShader.replace('//HK', `//HK\nvarying vec4 vWin; varying vec2 vU; float h1(float n){return fract(sin(n*91.7)*4375.85);}
+    s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec4 aWin; varying vec4 vWin; flat varying float vSeed; varying vec2 vU;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvWin=aWin;vSeed=aWin.x;vU=uv;');
+    s.fragmentShader = s.fragmentShader.replace('//HK', `//HK\nvarying vec4 vWin; flat varying float vSeed; varying vec2 vU; float h1(float n){return fract(sin(n*91.7)*4375.85);}
     vec3 room(vec2 uv,vec2 sz,vec3 rd,float sd){ vec3 p=vec3((uv-.5)*sz,0.); float D=2.4+h1(sd+3.)*1.2; vec3 hs=vec3(max(sz.x*.5,1.3),1.35,0.); vec3 iv=1./rd; float tx=((rd.x>0.?hs.x:-hs.x)-p.x)*iv.x,ty=((rd.y>0.?hs.y:-hs.y)-p.y)*iv.y,tz=-D*iv.z*-1.; tz=D/max(-rd.z,1e-3); float t=min(tx,min(ty,tz)); vec3 h=p+rd*t; 
      vec3 wall=mix(vec3(.62,.58,.5),mix(vec3(.45,.56,.52),vec3(.6,.42,.38),h1(sd+5.)),h1(sd+1.)); vec3 c=wall; if(t==ty) c=rd.y<0.?vec3(.2,.14,.1):vec3(.8); float fx=h.x*2.1+sd; if(t==tz){ float f=step(h.y,-.15+.5*h1(floor(fx)+sd))*step(.12,fract(fx)); c=mix(c,vec3(.16,.12,.09)*(.6+h1(floor(fx))),f*.9); float pic=step(abs(h.x-.3),.35)*step(abs(h.y-.55),.25); c=mix(c,vec3(.3,.12,.08)+h1(sd+9.)*.3,pic*step(.5,h1(sd+8.))); }
      vec3 lp=vec3(0.,1.1,-D*.5); float a=1.3/(.45+dot(h-lp,h-lp)); return c*a; }`)
-      .replace('#include <emissivemap_fragment>', /* glsl */ `{ vec3 n=normalize(vWN),T=normalize(cross(vec3(0.,1.,0.),n)); vec3 v=normalize(vW-cameraPosition); vec3 rd=vec3(dot(v,T),v.y,dot(v,n)); float sd=vWin.x*97.3; vec3 col=mix(vec3(1.,.62,.28),vec3(.72,.95,1.),step(.62,h1(sd+2.))); col=mix(col,vec3(.5,1.,.72),step(.93,h1(sd+2.)));
-       vec3 r=room(vU,vWin.zw,rd,sd); float cu=h1(sd+4.); float cw=.16+.34*h1(sd+6.); float ed=min(vU.x,1.-vU.x); vec3 cloth=mix(vec3(.75,.62,.45),mix(vec3(.4,.5,.55),vec3(.7,.35,.3),h1(sd+12.)),h1(sd+11.)); float fold=.7+.3*sin(vU.x*60.+sd); if(cu>.35&&ed<cw) r=cloth*fold*.5; if(cu>.8) r=cloth*(.55+.45*fold)*.55; 
-       float tv=step(.9,h1(sd+7.)); col=mix(col,vec3(.35,.55,1.)*(.6+.4*sin(uTime*5.+sd)*sin(uTime*7.3)),tv); totalEmissiveRadiance+=r*col*vWin.y*uNight*1.25; }`).replace('#include <lights_fragment_end>', LIGHT());
+      .replace('#include <emissivemap_fragment>', /* glsl */ `{ vec3 n=normalize(vWN),T=normalize(cross(vec3(0.,1.,0.),n)); vec3 v=normalize(vW-cameraPosition); vec3 rd=vec3(dot(v,T),v.y,dot(v,n)); float sd=(uLevel>.5?vSeed:vWin.x)*97.3; /* a seed must not be interpolated: its rounding error picked another room for every pixel */ vec3 col=mix(vec3(1.,.62,.28),vec3(.72,.95,1.),step(.62,h1(sd+2.))); col=mix(col,vec3(.5,1.,.72),step(.93,h1(sd+2.)));
+       vec3 r=room(vU,vWin.zw,rd,sd); float fw=max(fwidth(vU.x),fwidth(vU.y)),nearW=uLevel>.5?1.-smoothstep(.035,.11,fw):1.; if(nearW<1.) r=mix(mix(vec3(.62,.58,.5),vec3(.5,.49,.45),h1(sd+1.))*.55,r,nearW); float cu=h1(sd+4.); float cw=.16+.34*h1(sd+6.); float ed=min(vU.x,1.-vU.x); vec3 cloth=mix(vec3(.75,.62,.45),mix(vec3(.4,.5,.55),vec3(.7,.35,.3),h1(sd+12.)),h1(sd+11.)); float fold=.7+.3*sin(vU.x*60.+sd)*(uLevel>.5?1.-smoothstep(.015,.04,fw):1.); if(cu>.35&&ed<cw) r=cloth*fold*.5; if(cu>.8) r=cloth*(.55+.45*fold)*.55; 
+       float tv=step(.9,h1(sd+7.)); col=mix(col,vec3(.35,.55,1.)*(.6+.4*sin(uTime*5.+sd)*sin(uTime*7.3)),tv); totalEmissiveRadiance+=r*col*vWin.y*max(uNight,.16)*1.25; }`).replace('#include <lights_fragment_end>', LIGHT());
   });
 }
 /** people. aFlag: 1 skin, .5 eyes, .25 hair, .06 the jacket of a one-piece hero body, 0 cloth. Hero bodies keep the skin mask in the alpha of the colour map (.8 cloth, 1 skin) */
@@ -99,26 +101,26 @@ export function characterMaterial(src: THREE.MeshStandardMaterial) {
   m.userData.tintTop = { value: new THREE.Color(1, 1, 1) }; m.userData.hurt = { value: 0 }; m.userData.hero = { value: 0 };
   return patch(m, 'char', (s) => {
     s.uniforms.uTintT = m.userData.tintTop; s.uniforms.uHurt = m.userData.hurt; s.uniforms.uHero = m.userData.hero;
-    s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute float aFlag; varying float vFlag;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlag=aFlag;').replace(WORLD, WORLD);
-    s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nvarying float vFlag; uniform vec3 uTintT; uniform float uHurt,uHero; uniform sampler2D uMask;').replace('#include <map_fragment>', `#include <map_fragment>\nfloat isSkin=smoothstep(.6,.9,vFlag); if(uHero>.5) isSkin=smoothstep(.84,.96,diffuseColor.a); if(uHero>.5?abs(vFlag-.06)<.03:(vMapUv.x>.5&&vMapUv.y<.5)) diffuseColor.rgb*=uTintT; if(isSkin>.01){ vec3 raw=diffuseColor.rgb; float sl=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(sl),diffuseColor.rgb,.66)*vec3(.94,.9,.88); float bl=texture2D(uMask,vMapUv*7.).r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.02,.015),uHurt*smoothstep(.55,.75,bl)*.7); diffuseColor.rgb=mix(raw,diffuseColor.rgb,isSkin); }`)
+    s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute float aFlag; varying float vFlag; varying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvFlag=aFlag; vRest=position;').replace(WORLD, WORLD);
+    s.fragmentShader = s.fragmentShader.replace('//HK', `//HK\nvarying float vFlag; varying vec3 vRest; uniform vec3 uTintT; uniform float uHurt,uHero; uniform sampler2D uMask; ${NOISE3}${LAYER_FN}float hkWear=0.,hkSoak=0.;`).replace('#include <map_fragment>', `#include <map_fragment>\nfloat isSkin=smoothstep(.6,.9,vFlag); if(uHero>.5) isSkin=smoothstep(.84,.96,diffuseColor.a); if(uHero>.5?abs(vFlag-.06)<.03:(vMapUv.x>.5&&vMapUv.y<.5)) diffuseColor.rgb*=uTintT; if(isSkin>.01){ vec3 raw=diffuseColor.rgb; float sl=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=mix(vec3(sl),diffuseColor.rgb,.66)*vec3(.94,.9,.88); float bl=texture2D(uMask,vMapUv*7.).r; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.02,.015),uHurt*smoothstep(.55,.75,bl)*.7); diffuseColor.rgb=mix(raw,diffuseColor.rgb,isSkin); }${WORN}`)
       .replace('#include <alphatest_fragment>', `float hkIg=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); diffuseColor.a=smoothstep(.08,.62,diffuseColor.a);\n#ifdef ALPHA_TO_COVERAGE\n diffuseColor.a=clamp(diffuseColor.a+(hkIg-.5)*.24*step(diffuseColor.a,.98),0.,1.); if(diffuseColor.a<.1) discard;\n#else\n if(diffuseColor.a<hkIg*.9+.05) discard;\n#endif`)
-      .replace('#include <roughnessmap_fragment>', 'vec3 hkNR=texture2D(normalMap,vNormalMapUv).rgb; float isHair=step(.1,vFlag)*step(vFlag,.4); float roughnessFactor=mix(hkNR.b,max(hkNR.b,.62),isHair); roughnessFactor=mix(roughnessFactor,roughnessFactor*.62,uRain*(1.-isSkin)*.6);')
+      .replace('#include <roughnessmap_fragment>', 'vec3 hkNR=texture2D(normalMap,vNormalMapUv).rgb; float isHair=step(.1,vFlag)*step(vFlag,.4); float roughnessFactor=mix(hkNR.b,max(hkNR.b,.62),isHair); roughnessFactor=mix(roughnessFactor,roughnessFactor*.62,uRain*(1.-isSkin)*.6); if(uLevel>1.5){ roughnessFactor=mix(roughnessFactor,.95,hkWear*.7*(1.-uWet)); roughnessFactor=mix(roughnessFactor,.38,hkSoak*.55); roughnessFactor=mix(roughnessFactor,.42,isSkin*.35); }')
       .replace('#include <normal_fragment_maps>', `{ vec2 nn=(hkNR.rg*2.-1.)*normalScale*vec2(1.,-1.); normal=normalize(tbn*vec3(nn,1.)); }`)
       .replace('#include <lights_fragment_end>', LIGHT(`float el=dot(mix(E,avg*1.25,.38),vec3(.3,.59,.11)); E=mix(E,mix(vec3(el),mix(E,avg*1.25,.38),.5)*vec3(1.06,.98,.95),isSkin); float rim=pow(1.-max(dot(wn,wv),0.),4.); reflectedLight.directSpecular+=avg*rim*(.10+.16*uRain)*(1.-isSkin*.4)*(1.-isHair*.6); hkOcc=mix(.55,1.,clamp(wn.y*.5+.75,0.,1.));`));
   });
 }
 /** simple materials (props held in hands, vehicles, particles excluded) that still receive the volume light */
 export function litMaterial(p: THREE.MeshStandardMaterialParameters, key = 'lit') { return patch(new THREE.MeshStandardMaterial({ envMapIntensity: 0.9, ...p }), key, (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', LIGHT());
-  if (key == 'model') { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec3 aRM; varying vec3 vRM; varying vec3 vOb;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aRM; vOb=position;'); s.fragmentShader = s.fragmentShader.replace('//HK', `//HK
-varying vec3 vRM; varying vec3 vOb; float mH(vec3 p){ p=fract(p*.3183+.1); p*=17.; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
-float mN(vec3 x){ vec3 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(mix(mH(i),mH(i+vec3(1,0,0)),f.x),mix(mH(i+vec3(0,1,0)),mH(i+vec3(1,1,0)),f.x),f.y),mix(mix(mH(i+vec3(0,0,1)),mH(i+vec3(1,0,1)),f.x),mix(mH(i+vec3(0,1,1)),mH(i+vec3(1,1,1)),f.x),f.y),f.z); }`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=vRM.x;
+  const car = key == 'trim'; if (key == 'model' || car) { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec3 aRM; varying vec3 vRM; varying vec3 vOb; varying vec3 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRM=aRM; vOb=position; vOn=normal;'); s.fragmentShader = s.fragmentShader.replace('//HK', `//HK
+varying vec3 vRM; varying vec3 vOb; ${NOISE3}${LAYER_FN}varying vec3 vOn;`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=vRM.x;
 { float smudge=mN(vOb*vec3(70.,70.,45.)); if(vRM.y<-.5){ float w=mN(vOb*vec3(60.,60.,7.)), g=mN(vec3(vOb.xy*900.,vOb.z*26.)), r=.5+.5*sin((vOb.y*380.+w*9.)); diffuseColor.rgb*=mix(vec3(.5,.43,.38),vec3(1.35,1.3,1.2),r*.55+g*.45); roughnessFactor+=.14*(1.-r)+.1*smudge; }
-  else if(vRM.y>.3){ float s=smoothstep(.72,.95,mN(vec3(vOb.x*260.,vOb.y*1500.,vOb.z*70.)))*smoothstep(.45,.75,smudge); diffuseColor.rgb*=.86+.28*smudge; diffuseColor.rgb+=s*.05; roughnessFactor+=.16*(smudge-.45); float wr=vRM.z*(.16+.84*smoothstep(.42,.8,mN(vOb*vec3(150.,150.,60.)+3.))); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.9+.045,wr*.75); roughnessFactor-=.06*wr; } else roughnessFactor+=.12*(smudge-.5); roughnessFactor=clamp(roughnessFactor,.08,1.); }`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor=max(vRM.y,0.);'); } }); }
+  else if(vRM.y>.3){ float s=smoothstep(.72,.95,mN(vec3(vOb.x*260.,vOb.y*1500.,vOb.z*70.)))*smoothstep(.45,.75,smudge); diffuseColor.rgb*=.86+.28*smudge; diffuseColor.rgb+=s*.05; roughnessFactor+=.16*(smudge-.45); float wr=vRM.z*(.16+.84*smoothstep(.42,.8,mN(vOb*vec3(150.,150.,60.)+3.))); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.9+.045,wr*.75); roughnessFactor-=.06*wr; } else roughnessFactor+=.12*(smudge-.5); roughnessFactor=clamp(roughnessFactor,.08,1.); } ${TRIM(car)}`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor=hkMt;').replace('#include <normal_fragment_maps>', 'if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBp);'); }
+  else if (/^c(paint|dark|chrome|glass)$/.test(key)) { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nvarying vec3 vOb; varying vec3 vOn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOb=position; vOn=normal;'); s.fragmentShader = s.fragmentShader.replace('//HK', `//HK\nvarying vec3 vOb; varying vec3 vOn; ${NOISE3}${LAYER_FN}`).replace('#include <roughnessmap_fragment>', `float roughnessFactor=roughness;${PAINTED(key == 'cglass')}`).replace('#include <metalnessmap_fragment>', 'float metalnessFactor=hkMt;').replace('#include <normal_fragment_maps>', 'if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBp);'); } }); }
 export async function loadSurfaceArrays(size: number, onStep: () => void) {
   const n = layers.length, cv = document.createElement('canvas'); cv.width = cv.height = size; const g = cv.getContext('2d', { willReadFrequently: true });
   const mk = () => { const t = new THREE.DataArrayTexture(new Uint8Array(size * size * 4 * n), size, size, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
   const A = mk(), N = mk(); const img = async (u) => createImageBitmap(await (await fetch(asset(u))).blob(), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' });
   for (let i = 0; i < n; i += 4) { const k = [...Array(Math.min(4, n - i)).keys()].map((q) => q + i); const im = await Promise.all(k.flatMap((q) => [img(`tex/${q}_c.webp`), img(`tex/${q}_n.webp`)])); im.forEach((b, j) => { g.drawImage(b, 0, 0, size, size); ((j & 1 ? N : A).image.data as Uint8Array).set(g.getImageData(0, 0, size, size).data, size * size * 4 * (i + (j >> 1))); b.close(); onStep(); }); }
-  U.uAlb.value = A; U.uNrm.value = N;
+  layerStats(A.image.data as Uint8Array, size).forEach((v, i) => U.uLum.value[i].set(...v)); U.uAlb.value = A; U.uNrm.value = N;
 }
 export const loadTex = (u: string, srgb = false, repeat = true) => new Promise<THREE.Texture>((ok, no) => new THREE.TextureLoader().load(asset(u), (t) => { if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; ok(t); }, undefined, no));
