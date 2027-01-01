@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.5
+
+LEVEL 1 (press 1) now replaces the simple shapes you pass most with detailed models. LEVEL 0 has not changed by a pixel.
+
+- **Guns:** rifle, SMG, shotgun and pistol with bevelled edges, slotted rails, screws, ribbed magazines, a folded stock and sights with real glass. The rifle has 25,631 triangles.
+- **Vehicles:** taxi, sedan, van, light bus, double-decker and scooter with rounded bodies, door gaps, handles, mirrors, wipers, grilles, lamps, treaded tyres, seats and a steering wheel. Bus adverts are no longer squashed.
+- **Street:** bins, railings, bags, crates, stools, tables, bowls, stalls with fruit, food and folded clothes, laundry, air conditioners, pipes, street lamps, traffic cones, plants, kerb stones, refuse containers, and a banyan growing out of a wall. 5,797 objects.
+- Models get simpler with distance and fade between stages. Nothing new blocks a walkway.
+- A street view on High draws about 7 more calls than LEVEL 0, and 2.0 million triangles instead of 1.2 million.
+- `node tools/smoke.mjs --level=1` runs the tests at another level.
+
 ## 0.1.4
 
 - **Walking and running:** new walk, brisk walk, run and sprint, built from how people really step: the heel lands, the foot rolls and pushes off, and the planted foot stays put. Kit now walks at walking pace instead of a fast jog.

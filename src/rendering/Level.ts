@@ -3,6 +3,7 @@ export const MAX_LEVEL = 5;
 /** what each level adds on top of the one below. Keep this list in step with the code */
 export const UPGRADES: { level: number; name: string }[] = [
   { level: 1, name: 'Hands and weapons draw back from walls instead of going into them' },
+  { level: 1, name: 'Modelled guns, vehicles and street objects in place of the simple shapes' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];

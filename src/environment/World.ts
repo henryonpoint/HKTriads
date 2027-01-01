@@ -1,3 +1,4 @@
+import { StreetDetail } from './StreetDetail';
 import * as THREE from 'three';
 import { Builder } from './Builder';
 import { buildDistrict, District } from './District';
@@ -5,14 +6,16 @@ import { LightVolume } from '../rendering/LightVolume';
 import { U, surfaceMaterial, signMaterial, windowMaterial, loadSurfaceArrays, loadTex } from '../rendering/Materials';
 import { lin } from '../core/util';
 export class World {
-  scene = new THREE.Scene(); b = new Builder(); vol = new LightVolume(); d: District; sky: THREE.Mesh; skyU: any; lampLight: THREE.Light[] = []; tex: Record<string, THREE.Texture> = {};
+  scene = new THREE.Scene(); b = new Builder(); detail: StreetDetail; vol = new LightVolume(); d: District; sky: THREE.Mesh; skyU: any; lampLight: THREE.Light[] = []; tex: Record<string, THREE.Texture> = {};
   async load(tex: number, step: (label: string, f: number) => void) {
     let k = 0; const [, atlas, mask, puddle] = await Promise.all([loadSurfaceArrays(tex, () => step('Laying the streets', 0.02 + (k++ / 64) * 0.3)), loadTex('signs/atlas.webp', true, false), loadTex('tex/mask.webp'), loadTex('tex/puddle.webp')]); U.uMask.value = mask; U.uPuddle.value = puddle; for (const n of ['fx_puff', 'fx_rain-splash', 'fx_spark', 'fx_soft-dot', 'decal_crack', 'decal_stain', 'decal_manhole', 'decal_leak']) this.tex[n] = await loadTex(`tex/${n}.webp`, true, false);
     step('Raising Cheung Lok Street', 0.34); await new Promise((r) => setTimeout(r)); this.d = buildDistrict(this.b);
-    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.b.build(mats, this.scene);
+    const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.b.build(mats, this.scene); this.detail = new StreetDetail(); this.scene.add(this.detail.root); await this.detail.build(this.b.props, (f) => step('Dressing the stalls', 0.35 + f * 0.05));
     await this.vol.bake(this.b.lights, this.b.occ, [0.2, 0.245, 0.36], (f) => step('Lighting the signs', 0.4 + f * 0.25)); [U.uVolR.value, U.uVolG.value, U.uVolB.value] = this.vol.tex; U.uVolMin.value.copy(this.vol.min); U.uVolInv.value.set(1 / this.vol.size.x, 1 / this.vol.size.y, 1 / this.vol.size.z);
     this.makeSky(); this.skyline();
   }
+  /** shows both versions of every prop, for the loading screen to upload; returns the way back */
+  warm() { const d = this.detail, vis = d.root.visible; d.root.visible = d.warming = true; this.b.show(false); return () => { d.root.visible = vis; d.warming = false; this.b.show(vis); }; }
   private makeSky() {
     this.skyU = { uTime: U.uTime, uNight: U.uNight, uRain: U.uRain, uCloud: { value: 0.8 } };
     this.sky = new THREE.Mesh(new THREE.SphereGeometry(260, 32, 20), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: this.skyU, vertexShader: `varying vec3 d; void main(){ d=position; vec4 p=projectionMatrix*modelViewMatrix*vec4(position,1.); gl_Position=p.xyww; }`, fragmentShader: /* glsl */ `varying vec3 d; uniform float uTime,uNight,uRain,uCloud; float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);} float fbm(vec2 p){ float s=0.,a=.5; for(int i=0;i<5;i++){ s+=a*n(p); p=p*2.03+7.1; a*=.5; } return s; }
@@ -26,5 +29,5 @@ export class World {
     const m2 = new THREE.InstancedMesh(g, m.material as any, 26); i = 0; for (let z = -75; z < 78; z += 12) for (const x of [-34, 65]) { M.makeScale(18, r.f(30, 62), 11.6).setPosition(x, 0, z + 6); m2.setMatrixAt(i++, M); } m2.count = i; m2.frustumCulled = false; this.scene.add(m2);
   }
   /** local reflections: photograph the finished street once into a prefiltered environment map */
-  captureEnv(gl: THREE.WebGLRenderer) { const p = new THREE.PMREMGenerator(gl), rt = p.fromScene(this.scene, 0, 0.3, 300, { size: 256, position: new THREE.Vector3(0, 3, 12) } as any); this.scene.environment = rt.texture; this.scene.environmentIntensity = 1; p.dispose(); }
+  captureEnv(gl: THREE.WebGLRenderer) { /* always the same picture, whatever LEVEL the game starts in */ const vis = this.detail.root.visible; this.detail.root.visible = false; this.b.show(false); const p = new THREE.PMREMGenerator(gl), rt = p.fromScene(this.scene, 0, 0.3, 300, { size: 256, position: new THREE.Vector3(0, 3, 12) } as any); this.scene.environment = rt.texture; this.scene.environmentIntensity = 1; p.dispose(); this.detail.root.visible = vis; this.b.show(vis); }
 }

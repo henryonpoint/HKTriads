@@ -10,7 +10,7 @@ Licences and authors are in [CREDITS.md](CREDITS.md). Built files live in `publi
 | `tex/32`, packaging sheet, 64 products | `tools/build_goods.mjs`, art in `tools/goods.html` | original |
 | `signs/atlas.webp`, `src/environment/signs.json` | `tools/build_signs.mjs`, art in `tools/signs.html` | original |
 | `audio/*.mp3` | `tools/build_audio.sh <dir>` | npm `game-sound-effects@0.2.6`, `com.mavrodiev.asset-library@1.4.0` |
-| Buildings, props, vehicles, weapons | built in code at load (`src/environment`, `src/vehicles/Models.ts`, `src/combat/Weapons.ts`) | original |
+| Buildings, props, vehicles, weapons | built in code at load (`src/environment`, `src/vehicles/Models.ts`, `src/combat/Weapons.ts`; detailed versions for LEVEL 1 in `src/models`) | original |
 
 To get the inputs, run `npm pack <name>@<version>` and unpack each into its own folder. `<dir>` holds `ara3d-data/`, `rigcheck/`, `gse/` (the sound package) and `com.mavrodiev.asset-library/`, each with its `package/` folder. `build_textures.py` rewrites `layers.json`, so run `build_goods.mjs` after adding the `goods` layer back at the end of that list. The two `.mjs` scripts need the dev server running.
 
