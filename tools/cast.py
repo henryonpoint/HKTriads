@@ -1,6 +1,6 @@
 """The cast. age: 0=about 25, 1=old. muscle/weight/height: -1..1. 'face' = MakeHuman detail targets."""
 CAST=dict(
- kit=dict(cm=176,hero=True,sex='male',age=0,muscle=.25,weight=-.35,height=.12,prop=.8,skin='young_asian_male',hair='short02',haircol='#15110f',brows='eyebrow006',outfit='male_casualsuit05',top='#3a4038',bottom='#2b2f38',shoes='shoes02',shoecol='#26262a',
+ kit=dict(cm=176,hero=True,sex='male',age=0,muscle=.25,weight=-.35,height=.12,prop=.8,skin='young_asian_male',hair='culturalibre_hair_02',haircol='#1a1512',brows='eyebrow008',outfit='male_casualsuit05',top='#3a4038',bottom='#2b2f38',shoes='shoes02',shoecol='#26262a',
    face={'head/head-oval':.5,'chin/chin-width-decr':.35,'head/head-fat-decr':.45,'cheek/l-cheek-bones-incr':.35,'nose/nose-scale-horiz-decr':.25,'head/head-age-decr':.3,'eyes/l-eye-scale-incr':.12}),
  man=dict(cm=169,hero=True,sex='male',age=0,muscle=-.3,weight=.25,height=-.2,prop=.4,skin='young_asian_male',skintint=(1,.94,.9),hair='short04',haircol='#2a1d14',brows='eyebrow002',outfit='male_casualsuit06',top='#a8842f',bottom='#3c4350',shoes='shoes01',
    face={'head/head-round':.6,'head/head-fat-incr':.25,'nose/nose-scale-horiz-incr':.3,'ears/l-ear-wing-incr':.5,'mouth/mouth-scale-horiz-incr':.3}),

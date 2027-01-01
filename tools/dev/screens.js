@@ -1,0 +1,8 @@
+// The gameplay pictures in docs/screens: real frames from the running game, HUD included where the player would see it.
+const P = G.player; G.act('new'); await T.run(4.5); G.ui.root.querySelectorAll('.card,#card').forEach((e) => (e.style.opacity = 0)); await T.run(3.5); await T.shot('opening'); await T.run(15); await T.shot('dialogue');
+G.dir.cancel(); P.st = 'free'; G.r.fx.fade = 0; G.r.fx.bars = 0; G.police.enabled = false; G.god = true; P.teleport(-7, 0.15, 12, Math.PI); G.crowd.update(0.1, true); G.input.virtual = { x: 0, y: 1 }; await T.run(2); G.input.virtual = null; G.r.fx.bars = 0; await T.shot('street');
+P.teleport(37, 0.02, 30, Math.PI); G.crowd.update(0.1, true); G.input.virtual = { x: 0, y: 1 }; await T.run(1.6); G.input.virtual = null; await T.shot('market');
+P.teleport(11, 0.16, -39.2, Math.PI / 2); G.crowd.update(0.1, true); await T.run(1.4); await T.shot('parlour');
+P.teleport(15.5, 7, -16, 0); await T.run(1.2); await T.shot('rooftops');
+P.give('pistol'); P.equip('pistol'); P.teleport(-7, 0.15, -12, 0); const e = await G.dir.foe('thug2', [-6.4, 0.15, -4], { group: 'y', gun: 'pistol', hp: 300, yaw: Math.PI }); e.alert(P.pos, true); let n = 0; await T.run(5, (i) => { T.fight(i); if (G.fx.flash.visible && ++n > 2) return false; }); await T.shot('gunfight'); G.clearFoes(); T.stop(); G.input.aim = false; P.equip(null);
+const v = G.vehicles.list.find((o) => o.kind == 'taxi'); for (const o of G.vehicles.list) if (o != v && Math.abs(o.pos.x - 1.75) < 2 && o.pos.z < 0) o.place(0, 0, 0, -30); v.place(1.75, -52, 0); G.vehicles.enter(v); G.input.virtual = { x: 0, y: 1 }; await T.run(2.6); G.input.virtual = { x: -0.3, y: 1 }; await T.run(0.3); await T.shot('driving');

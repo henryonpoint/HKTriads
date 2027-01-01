@@ -6,7 +6,7 @@ import { Rng, lin } from '../core/util';
 export type Tint = [number, number, number]; export type Kind = 'surf' | 'small' | 'ground' | 'sign' | 'win';
 export interface Collider { c: [number, number, number]; h: [number, number, number]; yaw: number; mat: string; cover?: boolean; rx?: number; rz?: number; ghost?: boolean }
 interface Buf { pos: number[]; nor: number[]; uv: number[]; a: number[]; b: number[]; idx: number[] }
-export interface BoxOpt { lay?: string; tint?: Tint; wet?: number; skip?: string; kind?: 'surf' | 'small' | 'ground'; solid?: boolean | string; occ?: boolean; top?: string; cover?: boolean; uvw?: boolean }
+export interface BoxOpt { lay?: string; tint?: Tint; wet?: number; skip?: string; kind?: 'surf' | 'small' | 'ground'; solid?: boolean | string; occ?: boolean; top?: string; cover?: boolean; uvw?: boolean; /** product on the packaging sheet, 0-63 */ cell?: number; /** slice of that product's label this quad shows */ cu?: [number, number] }
 const S: Record<string, number[]> = SIGNS as any; export const signSize = (id: string) => [S[id][4], S[id][5]];
 /** Accumulates static geometry into per-chunk merged meshes, and records colliders, light occluders and static lights on the way. */
 export class Builder {
@@ -21,7 +21,7 @@ export class Builder {
     for (let j = 0; j < 4; j++) { b.pos.push(P[j].x, P[j].y, P[j].z); b.nor.push(n.x, n.y, n.z); b.uv.push(uv[j * 2], uv[j * 2 + 1]); b.a.push(...(a.length == 16 ? a.slice(j * 4, j * 4 + 4) : a)); b.b.push(lay); } b.idx.push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
   /** textured quad in local space, corners counter-clockwise seen from the front; UVs in metres */
-  q(a: number[], b: number[], c: number[], d: number[], o: BoxOpt = {}) { const P = [a, b, c, d].map((p) => this.w(p[0], p[1], p[2])), w = P[0].distanceTo(P[1]), h = P[0].distanceTo(P[3]), t = o.tint ?? [1, 1, 1], u = (P[0].x + P[0].z) * 0.713, v = P[0].y; this.quad(o.kind ?? 'surf', P, [u, v, u + w, v, u + w, v + h, u, v + h], [...t, o.wet ?? 1], LAYER[o.lay ?? 'concrete']); }
+  q(a: number[], b: number[], c: number[], d: number[], o: BoxOpt = {}) { const P = [a, b, c, d].map((p) => this.w(p[0], p[1], p[2])), w = P[0].distanceTo(P[1]), h = P[0].distanceTo(P[3]), t = o.tint ?? [1, 1, 1], u = (P[0].x + P[0].z) * 0.713, v = P[0].y; if (o.cell != null) { const cu = o.cu ?? [0, 1], x = (o.cell % 8) / 8, y = (o.cell >> 3) / 8, e = 0.004, k = 0.125 - 2 * e, a0 = x + e + cu[0] * k, a1 = x + e + cu[1] * k; this.quad(o.kind ?? 'small', P, [a0, y + e + k, a1, y + e + k, a1, y + e, a0, y + e], [...t, o.wet ?? 0], LAYER.goods); return; } this.quad(o.kind ?? 'surf', P, [u, v, u + w, v, u + w, v + h, u, v + h], [...t, o.wet ?? 1], LAYER[o.lay ?? 'concrete']); }
   box(x0: number, y0: number, z0: number, x1: number, y1: number, z1: number, o: BoxOpt = {}) {
     const s = o.skip ?? '', t = o.top ? { ...o, lay: o.top } : o;
     if (!s.includes('f')) this.q([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], o); if (!s.includes('b')) this.q([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], o);

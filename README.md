@@ -1,0 +1,82 @@
+# HK Triad 香港九龍
+
+A third-person open-world crime game that runs in the browser. Yip Chun-kit is nineteen, washes bowls on Cheung Lok Street, and does a friend a favour: carry one red envelope to a mahjong parlour.
+
+![Cheung Lok Street](docs/screens/street.webp)
+
+| | |
+|---|---|
+| ![Opening](docs/screens/dialogue.webp) | ![Night market](docs/screens/market.webp) |
+| ![Mahjong parlour](docs/screens/parlour.webp) | ![Rooftops](docs/screens/rooftops.webp) |
+| ![Gunfight](docs/screens/gunfight.webp) | ![Driving](docs/screens/driving.webp) |
+
+All pictures are frames from the running game at the High preset (`tools/dev/screens.js`).
+
+## What is in it
+
+- **One dense district:** a commercial street, night market, service lanes, noodle shop, cha chaan teng, mahjong parlour, Kit's flat, a rooftop route and a car park, all connected and entered without loading.
+- **The Red Envelope:** the first mission, from the opening scene to an offer from Kwan. Dialogue choices, a brawl, a shootout, three ways out, seven checkpoints, failure and restart.
+- **After it:** free roam with food, clothes, an arms dealer, a bed to save in, two repeatable jobs, turf to take, police attention and ranks.
+- **Systems:** walk, sprint, crouch, jump, vault, climb, cover, dodge, melee with guard, counter and grapple, four guns, cars and a scooter, left-hand traffic with signals, pedestrians with routines who panic and flee, gamepad support, and weather that drifts between rain and clear.
+
+## Run it
+
+Needs Node 22 and a desktop browser with WebGL 2.
+
+```bash
+npm ci
+```
+
+```bash
+npm run dev
+```
+
+Then open http://localhost:5173.
+
+## Controls
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| W A S D | Move | Left mouse | Strike / fire (hold for a heavy kick) |
+| Mouse | Look | Right mouse | Aim, or guard when unarmed |
+| Shift | Sprint | R | Reload |
+| Alt / Caps | Walk slowly | 1–5, wheel | Choose weapon |
+| Space | Jump, vault, climb | H | Holster |
+| C | Crouch | G | Grapple and throw |
+| X | Take or leave cover | V | Swap shoulder |
+| Q | Dodge | F | Enter or leave a vehicle |
+| E | Interact, talk, pick up | N | Horn |
+| Enter | Skip a scene | Esc | Pause |
+
+## Build and deploy
+
+```bash
+npm run build
+```
+
+`dist/` uses relative paths only, so it works from any sub-folder. For GitHub Pages: set Settings > Pages > Source to **GitHub Actions**, then run *Deploy to GitHub Pages* from the Actions tab. It also runs on pushes to `main`.
+
+## Test
+
+```bash
+npm test
+```
+
+Builds the game, serves it from a sub-path, and plays it headless with a bot that uses the real input layer: every leg of the mission, free roam, save and continue, driving, police, and weapons. Any console error fails the run. It needs Playwright with Chromium (`npm i --no-save playwright && npx playwright install chromium`). Name a test to run just that one: `node tools/smoke.mjs drive`.
+
+## Performance
+
+| | Low | High |
+|---|---|---|
+| Draw calls, one street frame | 230 | 502 |
+| Triangles, one street frame | 0.77 M | 1.15 M |
+| Game logic per frame, median / 95th percentile | 0.9 / 4.9 ms | 1.0 / 5.5 ms |
+| Pedestrians | 16 | 46 |
+
+Measured in headless Chromium on a 4-core cloud machine without a GPU. **Frame rate on real graphics hardware has not been measured**, so the 60 FPS at 1080p target is unconfirmed. To check it: Graphics > Frame counter. If it is low, use the Medium or Low preset or the 30 FPS limit.
+
+## Where things are
+
+`src/core` loop and saves · `rendering` post-processing, light volume, materials, rain · `environment` the district · `characters` people, animation, player · `combat` · `ai` enemies, crowd, police, navigation · `vehicles` · `missions` · `audio` · `ui` · `input` · `persistence` · `physics`.
+
+More: [ROADMAP](ROADMAP.md) with known issues, [ASSETS](ASSETS.md), [CREDITS](CREDITS.md), [CHANGELOG](CHANGELOG.md).

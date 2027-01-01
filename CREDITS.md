@@ -1,0 +1,90 @@
+# Credits and licences
+
+Everything that ships in this repository is either original work made for HK Triad or listed here. Licences were read from the files inside each source package. The original web pages for Poly Haven and ambientCG could not be opened from the build machine, so those rows rest on the package's own notices.
+
+## Needs attribution
+
+| Files | Author | Licence |
+|---|---|---|
+| `public/assets/tex/decal_*.webp` (crack, stain, manhole, leak), `fx_*.webp` (puff, rain-splash, spark, soft-dot), and the grime detail mixed into the puddle and mask textures. Resized and converted to WebP. | Petar A. Mavrodiev, from the npm package `com.mavrodiev.asset-library` 1.4.0 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+The same credit is shipped with the game in `credits.txt`, linked from the Controls page.
+
+## Characters
+
+| What | Source | Licence |
+|---|---|---|
+| Base body, morphs, skins, eyes, brows, lashes, hair, clothes, shoes | MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) and community packs by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg, through the npm package `ara3d-data` 1.4.0 | CC0 1.0 |
+| Base locomotion and action clips (`ual_moves.glb`) | Quaternius, Universal Animation Library, through the demo files of the npm package `rigcheck` 0.1.2 | CC0 1.0 |
+
+The cast, their proportions, colours and wardrobe are assembled by `tools/cast.py`. Combat, scene and seated poses are original (`src/characters/Poses.ts`). The motion capture clips in `ara3d-data` are not used.
+
+## Surface textures
+
+| Layer | Library | Source | Licence |
+|---|---|---|---|
+| asphalt | Poly Haven | https://polyhaven.com/a/clean_asphalt | CC0 1.0 |
+| pavement | Poly Haven | https://polyhaven.com/a/concrete_pavement_02 | CC0 1.0 |
+| slate | Poly Haven | https://polyhaven.com/a/large_floor_tiles_02 | CC0 1.0 |
+| plaster | Poly Haven | https://polyhaven.com/a/plaster_grey_04 | CC0 1.0 |
+| panel | ambientCG | https://ambientcg.com/view?id=Concrete008 | CC0 1.0 |
+| streaked | ambientCG | https://ambientcg.com/view?id=Concrete028 | CC0 1.0 |
+| concrete | ambientCG | https://ambientcg.com/view?id=Concrete034 | CC0 1.0 |
+| paint | ambientCG | https://ambientcg.com/view?id=PaintedPlaster004 | CC0 1.0 |
+| brick | ambientCG | https://ambientcg.com/view?id=Bricks051 | CC0 1.0 |
+| mosaic | ambientCG | https://ambientcg.com/view?id=Tiles132A | CC0 1.0 |
+| metal | ambientCG | https://ambientcg.com/view?id=Metal041A | CC0 1.0 |
+| brushed | ambientCG | https://ambientcg.com/view?id=Metal009 | CC0 1.0 |
+| diamond | ambientCG | https://ambientcg.com/view?id=DiamondPlate001 | CC0 1.0 |
+| wood | ambientCG | https://ambientcg.com/view?id=Wood048 | CC0 1.0 |
+| oldwood | ambientCG | https://ambientcg.com/view?id=PaintedWood009C | CC0 1.0 |
+| parquet | Poly Haven | https://polyhaven.com/a/rectangular_parquet | CC0 1.0 |
+| terracotta | Poly Haven | https://polyhaven.com/a/floor_tiles_08 | CC0 1.0 |
+| lino | Poly Haven | https://polyhaven.com/a/old_linoleum_flooring_01 | CC0 1.0 |
+| marble | ambientCG | https://ambientcg.com/view?id=Marble012 | CC0 1.0 |
+| ceiling | ambientCG | https://ambientcg.com/view?id=OfficeCeiling001 | CC0 1.0 |
+| fabric | ambientCG | https://ambientcg.com/view?id=Fabric031 | CC0 1.0 |
+| rubber | ambientCG | https://ambientcg.com/view?id=Rubber004 | CC0 1.0 |
+| plastic | ambientCG | https://ambientcg.com/view?id=Plastic010 | CC0 1.0 |
+
+Roller shutter, corrugated sheet, façade tile, rust, peeling paint, glaze, penny tile, canvas, cardboard and the product packaging sheet are original.
+
+## Sound
+
+| Sound | Author | Source | Licence |
+|---|---|---|---|
+| Bed-Drone-Deep-Loop | Fission9 | https://freesound.org/people/Fission9/sounds/567220/ | CC0 1.0 |
+| Bed-Room-Tone | Sheyvan | https://freesound.org/people/Sheyvan/sounds/570015/ | CC0 1.0 |
+| Bell-Tibetan-Bowl | dersinnsspace | https://freesound.org/people/dersinnsspace/sounds/421829/ | CC0 1.0 |
+| Boom-Low-Distant | NenadSimic | https://freesound.org/people/NenadSimic/sounds/149966/ | CC0 1.0 |
+| Detail-Drip | Legnalegna55 | https://freesound.org/people/Legnalegna55/sounds/543649/ | CC0 1.0 |
+| Detail-Neon-Hum | ftpalad | https://freesound.org/people/ftpalad/sounds/119910/ | CC0 1.0 |
+| Detail-Tube-Buzz | Nox_Sound | https://freesound.org/people/Nox_Sound/sounds/553075/ | CC0 1.0 |
+| Door-Metal-Slam | Lunardrive | https://freesound.org/people/Lunardrive/sounds/48980/ | CC0 1.0 |
+| Door-Wood-Open-Close | amholma | https://freesound.org/people/amholma/sounds/344360/ | CC0 1.0 |
+| Glass-Break-Bottle | dasebr | https://freesound.org/people/dasebr/sounds/212698/ | CC0 1.0 |
+| Mid-Rain-On-Canopy | soundrecorder7 | https://freesound.org/people/soundrecorder7/sounds/167034/ | CC0 1.0 |
+| Mid-Rain-Steady-Close | loopbasedmusic | https://freesound.org/people/loopbasedmusic/sounds/157487/ | CC0 1.0 |
+| Mid-Ventilation-Hum | moai15 | https://freesound.org/people/moai15/sounds/336387/ | CC0 1.0 |
+| Riser-Cymbal-Swell | rubberduckie | https://freesound.org/people/rubberduckie/sounds/219836/ | CC0 1.0 |
+| Spark-Zap-Short | elliott.klein | https://freesound.org/people/elliott.klein/sounds/189630/ | CC0 1.0 |
+| Thunder-Distant-Rumble | Kragnour | https://freesound.org/people/Kragnour/sounds/473864/ | CC0 1.0 |
+| Thunder-Mid-Crack-Rumble | Fission9 | https://freesound.org/people/Fission9/sounds/534023/ | CC0 1.0 |
+| Whoosh-Stick | Dalesome | https://freesound.org/people/Dalesome/sounds/352719/ | CC0 1.0 |
+| Wood-Crack | utsuru | https://freesound.org/people/utsuru/sounds/183450/ | CC0 1.0 |
+
+All other recordings (gunshots, reloads, casings, footsteps, impacts, crowd, kitchen, traffic, car, siren and voice efforts) come from the npm package `game-sound-effects` 0.2.6, whose sounds are CC0 1.0: by [Kenney](https://kenney.nl), and by authors on [OpenGameArt](https://opengameart.org) and [Freesound](https://freesound.org) (FSD50K subset).
+
+The music is original and synthesised in the browser (`src/audio/Music.ts`).
+
+## Fonts
+
+Noto Sans TC and Noto Serif TC, © The Noto Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), through `@fontsource`.
+
+## Code libraries
+
+three.js (MIT), Rapier (`@dimforge/rapier3d-compat`, Apache 2.0). Build only: Vite (MIT), TypeScript (Apache 2.0).
+
+## Original
+
+Story, characters, dialogue, signs, shop names, packaging, vehicles, weapons, buildings, interiors, interface and code. The gangs, people and businesses are fictional. Product names are invented; the weapons are original models of generic period types.

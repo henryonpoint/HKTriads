@@ -1,0 +1,3 @@
+// Heat brings officers, they close in, and it cools once nobody can see you.
+const P = G.player, D = G.dir; G.act('new'); Object.assign(G.save, { missions: ['red-envelope'], checkpoint: 'free', cash: 6000, pos: [-7.5, 0.15, 30, 0] }); G.restart(); await T.run(1.5);
+G.god = true; G.police.heat = 2.2; let most = 0; await T.run(12, () => { most = Math.max(most, G.police.cops.length); }); T.ok(most > 0, 'officers arrive: ' + most); P.teleport(-12, 3.75, 42, 0); G.enemies.filter((e) => e.side == 'police').forEach((e) => e.pos.set(0, 0, 60)); await T.run(50); T.ok(G.police.level == 0, 'heat fades in hiding');

@@ -1,0 +1,5 @@
+// node tools/build_goods.mjs  (dev server on :5173) -> the packaging layer of the surface texture array
+import {createRequire} from 'module';import {writeFileSync,readFileSync} from 'fs';const {chromium}=createRequire('/')('playwright');const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+const n=JSON.parse(readFileSync('src/environment/layers.json')).findIndex(l=>l.name=='goods');await p.goto('http://localhost:5173/tools/goods.html');await p.waitForFunction('window.ready',null,{timeout:60000});
+const u=await p.evaluate(()=>c.toDataURL('image/webp',.9)),f=await p.evaluate(()=>{const k=document.createElement('canvas');k.width=k.height=64;const g=k.getContext('2d');g.fillStyle='rgb(128,128,112)';g.fillRect(0,0,64,64);return k.toDataURL('image/webp',1)});
+writeFileSync(`public/assets/tex/${n}_c.webp`,Buffer.from(u.split(',')[1],'base64'));writeFileSync(`public/assets/tex/${n}_n.webp`,Buffer.from(f.split(',')[1],'base64'));console.log('layer',n);await b.close()
