@@ -1,0 +1,11 @@
+<body style="margin:0;background:#222"><script type="module">
+import * as THREE from 'three'; import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+const q=new URLSearchParams(location.search),W=innerWidth,H=innerHeight,r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);document.body.append(r.domElement);r.toneMapping=THREE.AgXToneMapping;r.toneMappingExposure=1.3
+const s=new THREE.Scene();s.background=new THREE.Color(0x565b60);const ids=q.get('ids').split(','),clip=q.get('clip'),t=+(q.get('t')||0),L=new GLTFLoader()
+s.add(new THREE.HemisphereLight(0xffffff,0x444444,1.6));const d=new THREE.DirectionalLight(0xffffff,2.6);d.position.set(2,3,4);s.add(d)
+const an=(await L.loadAsync('/assets/chars/ual_moves.glb')).animations
+let i=0;for(const id of ids){const g=await L.loadAsync(`/assets/chars/${id}.glb`),o=g.scene;o.position.x=(i-(ids.length-1)/2)*(+(q.get('gap')||.8));o.rotation.y=+(q.get('ry')||0);s.add(o)
+ o.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.material.vertexColors=false;m.material.normalMap=null;const mo=(q.get('morph')||'').split(',');if(m.morphTargetInfluences)mo.forEach((v,k)=>m.morphTargetInfluences[k]=+v||0)}})
+ if(clip){const mx=new THREE.AnimationMixer(o),c=an.find(a=>a.name==clip).clone();c.tracks=c.tracks.filter(x=>x.name.endsWith('quaternion'));mx.clipAction(c).play();mx.setTime(t+i*+(q.get('dt')||0))}i++}
+const c=new THREE.PerspectiveCamera(+(q.get('fov')||30),W/H,.05,50),y=+(q.get('y')||.9);c.position.set(+(q.get('cx')||0),y+.05,+(q.get('z')||4));c.lookAt(0,y,0);r.render(s,c);window.ready=1
+</script></body>

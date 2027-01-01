@@ -1,0 +1,4 @@
+// node tools/build_signs.mjs  (dev server on :5173) -> public/assets/signs/atlas.webp + src/environment/signs.json
+import {createRequire} from 'module';import {writeFileSync} from 'fs';const {chromium}=createRequire('/')('playwright');const b=await chromium.launch(),p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));p.on('console',m=>console.log(m.text()))
+await p.goto('http://localhost:5173/tools/signs.html');await p.waitForFunction('window.ready',null,{timeout:60000});console.log('used',await p.evaluate('used'))
+const u=await p.evaluate(()=>document.getElementById('c').toDataURL('image/webp',.9));writeFileSync('public/assets/signs/atlas.webp',Buffer.from(u.split(',')[1],'base64'));writeFileSync('src/environment/signs.json',JSON.stringify(await p.evaluate('rects')));await b.close()

@@ -1,0 +1,130 @@
+[
+{
+"name": "asphalt",
+"size": 3
+},
+{
+"name": "pavement",
+"size": 2.4
+},
+{
+"name": "slate",
+"size": 1.8
+},
+{
+"name": "plaster",
+"size": 3.5
+},
+{
+"name": "panel",
+"size": 5
+},
+{
+"name": "streaked",
+"size": 3
+},
+{
+"name": "concrete",
+"size": 3
+},
+{
+"name": "paint",
+"size": 2.5
+},
+{
+"name": "brick",
+"size": 1.6
+},
+{
+"name": "mosaic",
+"size": 1.1
+},
+{
+"name": "metal",
+"size": 1.5
+},
+{
+"name": "brushed",
+"size": 1
+},
+{
+"name": "diamond",
+"size": 0.8
+},
+{
+"name": "wood",
+"size": 1.2
+},
+{
+"name": "oldwood",
+"size": 1.6
+},
+{
+"name": "parquet",
+"size": 1.6
+},
+{
+"name": "terracotta",
+"size": 1.5
+},
+{
+"name": "lino",
+"size": 2
+},
+{
+"name": "marble",
+"size": 2
+},
+{
+"name": "ceiling",
+"size": 3.6
+},
+{
+"name": "fabric",
+"size": 0.6
+},
+{
+"name": "rubber",
+"size": 0.8
+},
+{
+"name": "plastic",
+"size": 0.8
+},
+{
+"name": "shutter",
+"size": 1.1
+},
+{
+"name": "corrugated",
+"size": 1.0
+},
+{
+"name": "facadetile",
+"size": 1.6
+},
+{
+"name": "rust",
+"size": 1.2
+},
+{
+"name": "peeling",
+"size": 1.4
+},
+{
+"name": "glaze",
+"size": 1.0
+},
+{
+"name": "penny",
+"size": 0.7
+},
+{
+"name": "canvas",
+"size": 1.0
+},
+{
+"name": "cardboard",
+"size": 0.8
+}
+]
