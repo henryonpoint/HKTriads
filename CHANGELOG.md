@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.2
+
+- New pictures for the road, the pavement and the plaster of the tower walls. The pavement now has real slabs with dark joints, gum spots and chipped corners. Road and walls change only a little, because the game's own dirt and paint lie over them.
+- All LEVELs share these pictures, so LEVELs 0 to 3 change slightly too.
+
 ## 0.3.1
 
 Bodies, walking and rain. This applies at every LEVEL.

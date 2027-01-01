@@ -25,10 +25,10 @@ The rest of the cast, their proportions, colours and wardrobe are assembled by `
 
 | Layer | Library | Source | Licence |
 |---|---|---|---|
-| asphalt | Poly Haven | https://polyhaven.com/a/clean_asphalt | CC0 1.0 |
-| pavement | Poly Haven | https://polyhaven.com/a/concrete_pavement_02 | CC0 1.0 |
+| asphalt | Higgsfield (Nano Banana) | generated for this project from the prompt in docs/TEXTURE_PROMPTS.md; no reference picture | generated, used under the Higgsfield terms of the account |
+| pavement | Higgsfield (Nano Banana) | generated for this project from the prompt in docs/TEXTURE_PROMPTS.md; no reference picture | generated, used under the Higgsfield terms of the account |
 | slate | Poly Haven | https://polyhaven.com/a/large_floor_tiles_02 | CC0 1.0 |
-| plaster | Poly Haven | https://polyhaven.com/a/plaster_grey_04 | CC0 1.0 |
+| plaster | Higgsfield (Nano Banana) | generated for this project from the prompt in docs/TEXTURE_PROMPTS.md; no reference picture | generated, used under the Higgsfield terms of the account |
 | panel | ambientCG | https://ambientcg.com/view?id=Concrete008 | CC0 1.0 |
 | streaked | ambientCG | https://ambientcg.com/view?id=Concrete028 | CC0 1.0 |
 | concrete | ambientCG | https://ambientcg.com/view?id=Concrete034 | CC0 1.0 |

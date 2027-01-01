@@ -1,6 +1,6 @@
 # Surface prompts
 
-Prompts for an image generator, one picture per surface. Nothing here has been generated yet.
+Prompts for an image generator, one picture per surface. Numbers 1 to 3 are generated and in the game; the rest are not made yet.
 
 **How to use them**
 
