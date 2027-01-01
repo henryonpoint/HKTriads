@@ -12,7 +12,8 @@
 ## Known issues
 
 **Looks**
-- People are parametric MakeHuman bodies. They hold up at gameplay distance; in close-up, skin, hair and eyes fall short of a modern console game.
+- Kit is a generated model. Kit's hair is solid rather than stranded, and lips and fingers are soft in close-up.
+- Everyone else is a parametric MakeHuman body. They hold up at gameplay distance; in close-up, skin, hair and eyes fall short of a modern console game.
 - Vehicles are modelled in code. Shapes and materials are simple next to scanned or artist-made cars.
 - Fruit, fish balls and pots on the stalls are low in detail. Interiors are sparsely dressed.
 - Several crowd models repeat with different colours and proportions.
@@ -31,7 +32,7 @@
 ## Next
 
 1. Measure on real hardware and tune the presets.
-2. Better hero characters: face, hair and hand detail. Generated or commissioned heads for Kit, Ah Man and Kwan.
+2. Bring Ah Man, Kwan, Auntie Ping and the main rivals up to Kit's new standard.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
 5. Day cycle, then a second district with streaming.

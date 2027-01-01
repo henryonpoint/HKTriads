@@ -244,7 +244,7 @@ def decimate(V,U,F,W,Tt,goal):
             if g.group<ww.shape[1]: ww[x.index,g.group]=g.weight
     nn=vnormals(v,ti); ky=np.concatenate([ti.reshape(-1,1),np.round(uu*8192).astype(np.int64)],1); q,f,i=np.unique(ky,axis=0,return_index=True,return_inverse=True); vi=q[:,0]
     fl=np.round(ww[vi,-1]*4)/4; wb=ww[vi,:-1]; wb/=np.maximum(wb.sum(1,keepdims=True),1e-6); return v[vi],nn[vi],uu[f],fl,wb,i.reshape(-1,3)
-def write(cid,V,Nn,U,F,W,Tt,MO,mn,J,C,col,nr,S):
+def write(cid,V,Nn,U,F,W,Tt,MO,mn,J,C,col,nr,S,NS=None):
     top=np.argsort(-W,1)[:,:4]; tw=np.take_along_axis(W,top,1); tw/=tw.sum(1,keepdims=True); top[tw<=0]=0
     buf=bytearray(); views=[];acc=[]
     def put(a,ct,ty,tgt=None,mm=False,norm=False):
@@ -266,12 +266,12 @@ def write(cid,V,Nn,U,F,W,Tt,MO,mn,J,C,col,nr,S):
         x=dict(name=n,translation=t.tolist(),rotation=RL[i].tolist()); ch=[k for k,p in enumerate(PAR) if p==i]
         if ch: x['children']=ch
         nodes.append(x); M=np.eye(4);M[:3,:3]=Bg[i];M[:3,3]=J[i]; ib.append(np.linalg.inv(M).T.ravel())
-    ibm=put(np.array(ib,np.float32),5126,'MAT4'); k=len(nodes); nodes.append(dict(name='mesh',mesh=0,skin=0)); nodes.append(dict(name=cid,children=[0,k],extras=dict(hip=float(J[IX['DEF-hips']][1]),legs=float(J[IX['DEF-thigh.L']][1]),height=float(V[:,1].max()))))
+    ibm=put(np.array(ib,np.float32),5126,'MAT4'); k=len(nodes); nodes.append(dict(name='mesh',mesh=0,skin=0)); nodes.append(dict(name=cid,children=[0,k],extras=dict(hip=float(J[IX['DEF-hips']][1]),legs=float(J[IX['DEF-thigh.L']][1]),height=float(V[:,1].max()),**({'hero':1} if NS else {}))))
     def img(a,q):
         o=io.BytesIO(); Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8)).save(o,'WEBP',quality=q,method=4); 
         while len(buf)%4: buf.append(0)
         s=len(buf); buf.extend(o.getvalue()); views.append(dict(buffer=0,byteOffset=s,byteLength=len(o.getvalue()))); return dict(bufferView=len(views)-1,mimeType='image/webp')
-    nh=np.asarray(Image.fromarray((np.clip(nr,0,1)*255).astype(np.uint8)).resize((S//2,S//2),Image.LANCZOS)).astype(np.float32)/255
+    nh=np.asarray(Image.fromarray((np.clip(nr,0,1)*255).astype(np.uint8)).resize((NS or S//2,)*2,Image.LANCZOS)).astype(np.float32)/255
     im=[img(col,84),img(nh,84)]; ext='EXT_texture_webp'
     mesh=dict(primitives=[dict(attributes=at,indices=ix,material=0,**(dict(targets=tg) if tg else {}))]); 
     if tg: mesh.update(weights=[0]*len(tg),extras=dict(targetNames=mn))

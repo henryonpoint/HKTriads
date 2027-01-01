@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.1
+
+New model for Kit: a realistic face, hair, knitwear and denim, on the same skeleton and animations, with blinking and talking.
+
 ## 0.1.0
 
 First playable version: the Cheung Lok Street district, The Red Envelope, and free roam.

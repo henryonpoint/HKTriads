@@ -17,7 +17,9 @@ The same credit is shipped with the game in `credits.txt`, linked from the Contr
 | Base body, morphs, skins, eyes, brows, lashes, hair, clothes, shoes | MakeHuman (Data Collection AB, Joel Palmius, Jonas Hauquier) and community packs by Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg, through the npm package `ara3d-data` 1.4.0 | CC0 1.0 |
 | Base locomotion and action clips (`ual_moves.glb`) | Quaternius, Universal Animation Library, through the demo files of the npm package `rigcheck` 0.1.2 | CC0 1.0 |
 
-The cast, their proportions, colours and wardrobe are assembled by `tools/cast.py`. Combat, scene and seated poses are original (`src/characters/Poses.ts`). The motion capture clips in `ara3d-data` are not used.
+Kit's body, face, hair and clothes are an original character generated for this project with Higgsfield (Seedream 5.5 image, Meshy 7 mesh and rig) from a text description. Use follows the Higgsfield terms of the account that made it. Finger weights and the skeleton come from the CC0 sources above.
+
+The rest of the cast, their proportions, colours and wardrobe are assembled by `tools/cast.py`. Combat, scene and seated poses are original (`src/characters/Poses.ts`). The motion capture clips in `ara3d-data` are not used.
 
 ## Surface textures
 
