@@ -12,7 +12,7 @@
 ## Known issues
 
 **Looks**
-- The five leads are generated models. Their hair is solid rather than stranded, fingers are soft in close-up, and faces only blink, talk, smile and frown.
+- The leads and the three thugs are generated models. Larger fights reuse the same three faces. Their hair is solid rather than stranded, fingers are soft in close-up, and faces only blink, talk, smile and frown.
 - Everyone else is a parametric MakeHuman body, which shows next to the leads. They hold up at gameplay distance; in close-up, skin, hair and eyes fall short of a modern console game.
 - Vehicles are modelled in code. Shapes and materials are simple next to scanned or artist-made cars.
 - Fruit, fish balls and pots on the stalls are low in detail. Interiors are sparsely dressed.
@@ -32,7 +32,7 @@
 ## Next
 
 1. Measure on real hardware and tune the presets.
-2. Bring the three lane thugs, Brother Shek and the most common passers-by up to the standard of the leads.
+2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
 5. Day cycle, then a second district with streaming.

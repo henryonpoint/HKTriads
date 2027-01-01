@@ -14,6 +14,10 @@ Ah Man, Kwan, Auntie Ping and Sai Gau before and after the 0.1.2 models:
 
 ![The cast before and after](docs/screens/cast_before_after.webp)
 
+Kit, the three thugs and Brother Shek before and after the 0.1.3 models:
+
+![Kit and the crew before and after](docs/screens/crew_before_after.webp)
+
 All pictures are frames from the running game at the High preset (`tools/dev/screens.js`).
 
 ## What is in it

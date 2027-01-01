@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.3
+
+- A new, original face for Kit, with swept-back hair and pushed-up sleeves.
+- New models for Brother Shek and the three Tung Luen thugs. Shek no longer shares a body with a plain-clothes officer.
+- The smoking pose no longer puts a hand over the face.
+
 ## 0.1.2
 
 - New models for Ah Man, Kwan, Auntie Ping and Sai Gau, made the same way as Kit's.

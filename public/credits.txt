@@ -2,7 +2,7 @@ HK TRIAD - credits
 
 Decal and particle textures (crack, stain, manhole, leak, puff, rain splash, spark, soft dot) and grime detail by Petar A. Mavrodiev, CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ . Resized and converted to WebP.
 
-Kit, Ah Man, Kwan, Auntie Ping and Sai Gau: original characters generated with Higgsfield from text descriptions.
+Kit, Ah Man, Kwan, Auntie Ping, Sai Gau, Brother Shek and the Tung Luen thugs: original characters generated with Higgsfield from text descriptions.
 Other characters: MakeHuman and its community authors Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg, CC0. Base animation: Quaternius, CC0.
 Textures: ambientCG and Poly Haven, CC0. Sounds: Kenney, OpenGameArt and Freesound authors, CC0.
 Fonts: Noto Sans TC and Noto Serif TC, (c) The Noto Project Authors, SIL Open Font License 1.1.

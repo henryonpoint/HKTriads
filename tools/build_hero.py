@@ -14,14 +14,20 @@ pr=j['meshes'][0]['primitives'][0]; at=pr['attributes']; V=acc(at['POSITION']).a
 sk=j['skins'][0]; SN=[j['nodes'][i]['name'] for i in sk['joints']]; SJ={k:np.linalg.inv(m.T)[:3,3].astype(float) for k,m in zip(SN,acc(sk['inverseBindMatrices']).reshape(-1,4,4))}
 # ---- face: finer triangles where the lids and lips move
 # x0/eye: middle and half distance of the eyes, lid: half height of the opening, lift: how much to open it, mouth: x, height, half width, curve of the lip line
-FACE=dict(kit=dict(x0=-.0015,eye=(.0367,1.6126),lid=.0045,lift=.3,mouth=(0,1.5368,.027,0)),
+FACE=dict(kit=dict(x0=.0002,eye=(.0316,1.6105),lid=.005,lift=0,mouth=(.0001,1.538,.025,0)),
   man=dict(x0=-.0113,eye=(.0338,1.6097),lid=.005,lift=0,mouth=(-.010,1.5345,.0295,0)),
   kwan=dict(x0=-.0016,eye=(.0316,1.6316),lid=.005,lift=0,mouth=(-.0008,1.5572,.025,3)),
   ping=dict(x0=-.004,eye=(.0342,1.6227),lid=.0036,lift=.12,mouth=(-.003,1.543,.034,0)),
-  gau=dict(x0=-.0029,eye=(.0359,1.6115),lid=.0032,lift=.1,mouth=(-.0037,1.533,.0305,8)))[cid]
-# bare: bare forearms, tone: bring the hands to the colour of the face, gain/gamma/sat: clothes under warm street light, skin, hair: gain, low: where the hair ends, part: paint the gap between the lips
-LOOK=dict(kit=dict(tone=1,gain=1.18,gamma=.86,low=1.47,part=1),man=dict(bare=1,gain=.86,sat=.6,skin=.94,low=1.53,part=1),kwan=dict(tone=1,gain=1.15,gamma=.86,skin=.86,low=1.47,part=1),
-  ping=dict(bare=1,gain=1.05,gamma=.92,sat=.62,skin=.93,hair=1.45,low=1.49),gau=dict(tone=1,gain=1.05,gamma=.92,sat=.55,skin=.9,low=1.53))[cid]
+  gau=dict(x0=-.0029,eye=(.0359,1.6115),lid=.0032,lift=.1,mouth=(-.0037,1.533,.0305,8)),
+  thug1=dict(x0=.0066,eye=(.033,1.6237),lid=.004,lift=.1,mouth=(.0071,1.5508,.026,0)),
+  thug2=dict(x0=.001,eye=(.0356,1.6195),lid=.0028,lift=.15,mouth=(.0016,1.5421,.029,-2.7)),
+  thug3=dict(x0=.001,eye=(.0317,1.6134),lid=.005,lift=0,mouth=(-.0005,1.5421,.0264,0)),
+  shek=dict(x0=.0029,eye=(.0335,1.6353),lid=.0042,lift=.1,mouth=(.0024,1.563,.0347,-7.5)))[cid]
+# bare: bare forearms, tone: bring the hands to the colour of the face, gain/gamma/sat: clothes under warm street light, skin, hair: gain, low: where the hair ends, br: blue over red of the palest skin (higher leaves out bleached hair), part: paint the gap between the lips (width), nr: size of the detail map
+LOOK=dict(kit=dict(bare=1,tone=1,gain=1.18,gamma=.86,sat=.75,skin=.95,low=1.53,part=1.4),man=dict(bare=1,gain=.86,sat=.6,skin=.94,low=1.53,part=1),kwan=dict(tone=1,gain=1.15,gamma=.86,skin=.86,low=1.47,part=1),
+  ping=dict(bare=1,gain=1.05,gamma=.92,sat=.62,skin=.93,hair=1.45,low=1.49),gau=dict(tone=1,gain=1.05,gamma=.92,sat=.55,skin=.9,low=1.53),
+  thug1=dict(nr=1024,bare=1,gain=1.3,gamma=.84,sat=.6,skin=.93,low=1.53,part=1.4),thug2=dict(nr=1024,tone=1,gain=1.05,gamma=.92,sat=.65,skin=.9,low=1.53,part=1.4,br=.62),
+  thug3=dict(nr=1024,tone=1,gain=1.15,gamma=.88,sat=.5,skin=.88,low=1.47,part=1.4),shek=dict(tone=1,gain=.95,low=1.53,part=1.4))[cid]
 EYE=np.array(FACE['eye']); X0=FACE['x0']; MX,MOUTH,MW,MC=FACE['mouth']; lipy=lambda x:MOUTH+MC*np.minimum(np.abs(x-MX),MW)**2
 RIM=[]
 def split(V,U,W,T3,sel):
@@ -93,7 +99,7 @@ def region(sel):
     im=Image.new('L',(S,S),0); d=ImageDraw.Draw(im)
     for t in T3[sel[T3].all(1)]: d.polygon([tuple(p) for p in U[t]*S],fill=255,outline=255)
     return np.asarray(im.filter(ImageFilter.MaxFilter(5)).filter(ImageFilter.GaussianBlur(1))).astype(np.float32)[...,None]/255
-rr=lambda v,a,b_:np.clip((v-a)/(b_-a),0,1); R_,G_,B_=sm[...,0],sm[...,1],sm[...,2]; ps=(rr(lum(sm),.17,.27)*rr(R_-B_,.02,.06)*rr(B_/(R_+1e-3),.46,.54)*rr(G_/(R_+1e-3),.54,.6))[...,None]
+rr=lambda v,a,b_:np.clip((v-a)/(b_-a),0,1); R_,G_,B_=sm[...,0],sm[...,1],sm[...,2]; ps=(rr(lum(sm),.17,.27)*rr(R_-B_,.02,.06)*rr(B_/(R_+1e-3),LOOK.get('br',.54)-.08,LOOK.get('br',.54))*rr(G_/(R_+1e-3),.54,.6))[...,None]
 may=head|hands|((y>1.36)&(np.abs(x)<.11))|(arms&bool(LOOK.get('bare'))); mask=np.maximum(ps*region(may),region(lips)); sk=mask[np.clip((U[:,1]*S).astype(int),0,S-1),np.clip((U[:,0]*S).astype(int),0,S-1),0]; skin=sk>.5
 F=np.zeros(len(V)); F[~head&~hands&(y>.86)&~skin]=.06; F[(W[:,IX['DEF-head']]>.5)&~skin&((y>1.56)|(V[:,2]<0))&(y>LOOK['low'])]=.25; F[skin|lips]=1; F[front&~skin&(np.abs(y-EYE[1])<.008)&(np.abs(np.abs(x-X0)-EYE[0])<.016)]=.5
 # ---- colour: hands to the tone of the face, clothes light enough to read at night
@@ -106,7 +112,7 @@ if LOOK.get('part'):  # a thin dark line where the lips meet; the morph stretche
         a,b_,c=U[t]*S; lo=np.maximum(np.floor(np.minimum(np.minimum(a,b_),c)).astype(int),0); hi=np.minimum(np.ceil(np.maximum(np.maximum(a,b_),c)).astype(int)+1,S); gx,gy=np.meshgrid(np.arange(lo[0],hi[0])+.5,np.arange(lo[1],hi[1])+.5); d=(b_[1]-c[1])*(a[0]-c[0])+(c[0]-b_[0])*(a[1]-c[1])
         if abs(d)<1e-9: continue
         l1=((b_[1]-c[1])*(gx-c[0])+(c[0]-b_[0])*(gy-c[1]))/d; l2=((c[1]-a[1])*(gx-c[0])+(a[0]-c[0])*(gy-c[1]))/d; l3=1-l1-l2; k=(l1>-.02)&(l2>-.02)&(l3>-.02); px=l1*x[t[0]]+l2*x[t[1]]+l3*x[t[2]]; py=l1*y[t[0]]+l2*y[t[1]]+l3*y[t[2]]
-        b2=np.exp(-((lipy(px)-py-.0001)/.0007)**2)*rr(MW-np.abs(px-MX),0,.006)*.85*k; iy,ix=gy.astype(int),gx.astype(int); col[iy,ix]=col[iy,ix]*(1-b2[...,None])+np.array([.11,.035,.035])*b2[...,None]
+        b2=np.exp(-((lipy(px)-py-.0001)/(.0007*LOOK['part']))**2)*rr(MW-np.abs(px-MX),0,.006)*.85*k; iy,ix=gy.astype(int),gx.astype(int); col[iy,ix]=col[iy,ix]*(1-b2[...,None])+np.array([.11,.035,.035])*b2[...,None]
 # ---- morphs
 ss=lambda a,b_,x:(lambda t:t*t*(3-2*t))(np.clip((x-a)/(b_-a),0,1)); fr=ss(.0,.04,V[:,2]); MO=[]; x,y=V[:,0],V[:,1]
 dx=np.abs(np.abs(x-X0)-EYE[0]); e=y-EYE[1]; lid=FACE['lid']; lift=FACE['lift']; open_=np.where(np.abs(e)<lid,e*lift,np.sign(e)*lid*lift*(1-np.clip((np.abs(e)-lid)/.008,0,1)))*(1-np.clip((dx-.012)/.007,0,1))*fr; V[:,1]+=open_; lid*=1+lift; e=V[:,1]-EYE[1]; D=np.zeros_like(V); D[:,1]=-np.where(e<-lid,0,np.where(e<lid,e+lid,2*lid*(1-ss(lid,.017,e))))*(1-ss(.011,.019,dx))*fr; MO.append(D)
@@ -125,6 +131,6 @@ for s in('.L','.R'):
         for k in(1,2): C[IX[pn(f,s,k)]]=last=align(Hh@(P3(pn(f,s,k+1))-P3(pn(f,s,k))),UU(pn(f,s,k+1))-UU(pn(f,s,k)))@Hh
         C[IX[pn(f,s,3)]]=last
 pk=np.round(V*1e5).astype(np.int64); _,inv=np.unique(pk,axis=0,return_inverse=True); inv=inv.ravel(); vw=np.zeros((inv.max()+1,3)); vw[inv]=V; N_=vnormals(vw,inv[T3])[inv]
-nr=np.dstack([np.asarray(Ni.resize((S,S))).astype(np.float32)[...,:2]/255,np.asarray(Mi.resize((S,S))).astype(np.float32)[...,1]/255])
-write(cid,V,N_,U,F,W,T3,MO,[m_[0] for m_ in MORPHS],J,C,np.dstack([col,(.8+.2*mask[...,0]).astype(np.float32)]),nr,S,S)
+NS=LOOK.get('nr',S); nr=np.dstack([np.asarray(Ni.resize((NS,NS))).astype(np.float32)[...,:2]/255,np.asarray(Mi.resize((NS,NS))).astype(np.float32)[...,1]/255])
+write(cid,V,N_,U,F,W,T3,MO,[m_[0] for m_ in MORPHS],J,C,np.dstack([col,(.8+.2*mask[...,0]).astype(np.float32)]),nr,S,NS)
 print(cid,'verts',len(V),'tris',len(T3),os.path.getsize(f'{OUT}/{cid}.glb')//1024,'KB','skin',int((F==1).sum()),'hair',int((F==.25).sum()),'top',int((F==.06).sum()),'eyes',int((F==.5).sum()))
