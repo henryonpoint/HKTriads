@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.0
+
+**Fist fights, rebuilt.** This applies at every LEVEL, because it is how people move and not how they are drawn.
+
+- **Blows start in the feet.** The hips turn first, the shoulder follows, and the other hand stays at the chin. Feet stand where they are put and step when the body moves on.
+- **Blows arrive.** Fist, shin or sole is led to the chin, the ribs or the belly of the other man, and the step closes the distance he is really at.
+- **The combination** is now jab, cross, body hook and uppercut, then jab, cross, hook and elbow. Holding gives a front kick, or a high roundhouse after two or more punches.
+- **The grapple** takes hold of the man, puts a knee into him and throws him where you point the stick. The others wait while you have him.
+- **People answer what hits them:** the head snaps back or round, the body folds, a guard is driven in.
+- **Falls are physical.** A man who is knocked out falls the way he was hit, over whatever is there, and can be hurt by a wall. He gets up from his back or his face, whichever he lies on. Kit does too; dodge or jump gets Kit up sooner.
+- **Their blows can be read:** a jab, a wide swing and a kick, each drawn back before it comes. A guard raised late still counters.
+- The camera stands a little further back in a fight, and the last man to go down goes down slowly.
+- Deaths by gunfire are as they were.
+- Three new tests measure fights: how close each blow lands, how much a foot slides, twelve falls against walls, poles and kerbs, and three men against one.
+
 ## 0.2.1
 
 - In the new places, people behind counters and in the stand duck when there is trouble. Before, they tried to run and got stuck. The street behaves as it did.

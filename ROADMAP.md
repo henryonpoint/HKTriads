@@ -24,7 +24,7 @@
 **Play**
 - Dialogue is subtitled, with no recorded voices. The crowd murmur is generic, not Cantonese.
 - Police are plain-clothes CID only. No uniformed officers or patrol cars.
-- Melee has no environmental finishers. Cars have no opening doors.
+- Fights are posed by hand and by physics, without motion capture, and have no finishers that use the surroundings. People who are shot still fall with one recorded animation. Cars have no opening doors.
 - There is day, night and weather, but no sunrise or sunset. Direct sun exists everywhere except on Cheung Lok Street; the street is overcast by day. The street life does not follow the clock.
 - Streaming is not built. Each part of the city loads on its own, with a page load between them.
 
