@@ -93,7 +93,7 @@
 },
 {
 "name": "shutter",
-"size": 1.1
+"size": 1.8
 },
 {
 "name": "corrugated",
@@ -154,5 +154,4 @@
 {
 "name": "litter",
 "size": 2.0
-}
-]
+},{"name": "bamboo","size": 0.5},{"name": "quay","size": 2},{"name": "rivet","size": 1.2}]

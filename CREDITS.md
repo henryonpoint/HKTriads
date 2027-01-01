@@ -34,28 +34,25 @@ The rest of the cast, their proportions, colours and wardrobe are assembled by `
 | concrete | ambientCG | https://ambientcg.com/view?id=Concrete034 | CC0 1.0 |
 | paint | ambientCG | https://ambientcg.com/view?id=PaintedPlaster004 | CC0 1.0 |
 | brick | ambientCG | https://ambientcg.com/view?id=Bricks051 | CC0 1.0 |
-| mosaic | ambientCG | https://ambientcg.com/view?id=Tiles132A | CC0 1.0 |
 | metal | ambientCG | https://ambientcg.com/view?id=Metal041A | CC0 1.0 |
 | brushed | ambientCG | https://ambientcg.com/view?id=Metal009 | CC0 1.0 |
-| diamond | ambientCG | https://ambientcg.com/view?id=DiamondPlate001 | CC0 1.0 |
 | wood | ambientCG | https://ambientcg.com/view?id=Wood048 | CC0 1.0 |
-| oldwood | ambientCG | https://ambientcg.com/view?id=PaintedWood009C | CC0 1.0 |
 | parquet | Poly Haven | https://polyhaven.com/a/rectangular_parquet | CC0 1.0 |
 | terracotta | Poly Haven | https://polyhaven.com/a/floor_tiles_08 | CC0 1.0 |
 | lino | Poly Haven | https://polyhaven.com/a/old_linoleum_flooring_01 | CC0 1.0 |
 | marble | ambientCG | https://ambientcg.com/view?id=Marble012 | CC0 1.0 |
 | ceiling | ambientCG | https://ambientcg.com/view?id=OfficeCeiling001 | CC0 1.0 |
 | fabric | ambientCG | https://ambientcg.com/view?id=Fabric031 | CC0 1.0 |
-| rubber | ambientCG | https://ambientcg.com/view?id=Rubber004 | CC0 1.0 |
 | plastic | ambientCG | https://ambientcg.com/view?id=Plastic010 | CC0 1.0 |
 | sand | Poly Haven | https://polyhaven.com/a/coast_sand_01 | CC0 1.0 |
 | gravel | Poly Haven (Amal Kumar) | https://polyhaven.com/a/rocky_trail | CC0 1.0 |
 | moss | Poly Haven (Rob Tuytel) | https://polyhaven.com/a/mossy_rock | CC0 1.0 |
 | grass | Poly Haven | https://polyhaven.com/a/leafy_grass | CC0 1.0 |
-| rock | Poly Haven | https://polyhaven.com/a/rock_face_03 | CC0 1.0 |
 | litter | Poly Haven | https://polyhaven.com/a/brown_mud_leaves_01 | CC0 1.0 |
 
-Roller shutter, corrugated sheet, façade tile, rust, peeling paint, glaze, penny tile, canvas, cardboard and the product packaging sheet are original.
+These were generated for this project by its owner with Google Nano Banana Pro, from the prompts in docs/TEXTURE_PROMPTS.md: facadetile, mosaic, penny, shutter, corrugated, bamboo, rivet (tram and ferry paint), quay, rock, rubber, diamond, oldwood, skin, denim, jersey, knit, wool, leather, silk, trainer, bluing, phosphate, grip, walnut, shoe (glove leather), chrome, vinyl. They are used under the terms of the owner's Google account.
+
+Rust, peeling paint, glaze, canvas, cardboard and the product packaging sheet are original.
 
 ## Sound
 

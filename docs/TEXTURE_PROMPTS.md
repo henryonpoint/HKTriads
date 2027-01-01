@@ -1,12 +1,12 @@
 # Surface prompts
 
-Prompts for an image generator, one picture per surface. Numbers 1 to 3 are generated and in the game; the rest are not made yet.
+Prompts for an image generator, one picture per surface. All 31 are made. All are in the game except number 26, car paint, which came out almost blank. Number 25, glove leather, is used for shoes, because nobody in the game wears gloves.
 
 **How to use them**
 
 - Each block is complete. Paste it as it stands.
 - The size in centimetres is the size that surface has in the game, so scratches and grain come out at the right scale.
-- **Replaces** names the layer the picture would take over. **New** means the game has no such layer yet and it needs wiring in first.
+- **Replaces** names the layer the picture would take over. **New** means the game had no such layer before.
 - "Tinted" surfaces are coloured by the game (one grey paint becomes a red taxi or a blue van). Their picture must stay neutral grey, or the colours multiply.
 - Check every result by tiling it 2 x 2. If you can find the repeat at a glance, generate it again.
 

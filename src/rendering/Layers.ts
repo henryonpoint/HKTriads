@@ -4,7 +4,7 @@ import layers from '../environment/layers.json';
  * through, what settled on top), and each layer has its own colour, roughness and height. Layers meet where their heights
  * cross, never by fading: grit fills the pores first and the high grains stick out.
  */
-export const KIND: Record<string, number> = { asphalt: 2, pavement: 2, slate: 2, plaster: 1, panel: 1, streaked: 1, concrete: 2, paint: 1, brick: 2, mosaic: 2, metal: 3, brushed: 4, diamond: 4, wood: 5, oldwood: 5, parquet: 5, terracotta: 2, lino: 2, marble: 2, ceiling: 1, fabric: 6, rubber: 6, plastic: 6, shutter: 3, corrugated: 3, facadetile: 2, rust: 4, peeling: 3, glaze: 2, penny: 2, canvas: 6, cardboard: 6, goods: 0, sand: 2, gravel: 2, moss: 2, grass: 7, rock: 2, litter: 7 };
+export const KIND: Record<string, number> = { asphalt: 2, pavement: 2, slate: 2, plaster: 1, panel: 1, streaked: 1, concrete: 2, paint: 1, brick: 2, mosaic: 2, metal: 3, brushed: 4, diamond: 4, wood: 5, oldwood: 5, parquet: 5, terracotta: 2, lino: 2, marble: 2, ceiling: 1, fabric: 6, rubber: 6, plastic: 6, shutter: 3, corrugated: 3, facadetile: 2, rust: 4, peeling: 3, glaze: 2, penny: 2, canvas: 6, cardboard: 6, goods: 0, sand: 2, gravel: 2, moss: 2, grass: 7, rock: 2, litter: 7, bamboo: 5, quay: 2, rivet: 3 };
 /** how much light real ones give back, where the texture was made brighter or darker than life */
 const ALBEDO: Record<string, number> = { asphalt: 0.085, concrete: 0.3, pavement: 0.25, slate: 0.2, panel: 0.34, streaked: 0.27, ceiling: 0.75 };
 /** per texture: average brightness, contrast, correction to the real albedo, kind */
@@ -12,7 +12,7 @@ export function layerStats(data: Uint8Array, size: number) {
   return layers.map((l, i) => { let s = 0, q = 0, n = 0; for (let k = size * size * 4 * i; k < size * size * 4 * (i + 1); k += 4 * 97) { const r = data[k] / 255, g = data[k + 1] / 255, b = data[k + 2] / 255, v = r * r * 0.3 + g * g * 0.59 + b * b * 0.11; s += v; q += v * v; n++; } const m = s / n, sd = Math.sqrt(Math.max(q / n - m * m, 1e-6)); return [m, 1 / (sd * 4 + 0.01), (ALBEDO[l.name] ?? m) / m, KIND[l.name] ?? 2] as [number, number, number, number]; });
 }
 /** how far the second copy of a picture is moved, in parts of its size: whole tiles, courses or boards, so that joints still meet. Nothing for what is printed or one piece */
-const SHIFT: Record<string, [number, number]> = { asphalt: [0.37, 0.61], pavement: [1 / 3, 0.5], slate: [1 / 3, 2 / 3], plaster: [0.41, 0.53], panel: [1 / 3, 2 / 3], streaked: [0.43, 0.29], concrete: [0.37, 0.61], paint: [0.31, 0.57], mosaic: [0.3, 0.7], metal: [0.37, 0.61], terracotta: [0.4, 0.6], marble: [0.37, 0.61], rust: [0.37, 0.61], canvas: [0.37, 0.61], oldwood: [0.43, 0.31], sand: [0.37, 0.61], gravel: [0.37, 0.61], moss: [0.37, 0.61], grass: [0.37, 0.61], rock: [0.37, 0.61], litter: [0.37, 0.61] };
+const SHIFT: Record<string, [number, number]> = { asphalt: [0.37, 0.61], pavement: [1 / 3, 0.5], slate: [1 / 3, 2 / 3], plaster: [0.41, 0.53], panel: [1 / 3, 2 / 3], streaked: [0.43, 0.29], concrete: [0.37, 0.61], paint: [0.31, 0.57], mosaic: [0.3, 0.7], metal: [0.37, 0.61], terracotta: [0.4, 0.6], marble: [0.37, 0.61], rust: [0.37, 0.61], canvas: [0.37, 0.61], oldwood: [0.43, 0.25], sand: [0.37, 0.61], gravel: [0.37, 0.61], moss: [0.37, 0.61], grass: [0.37, 0.61], rock: [0.37, 0.61], litter: [0.37, 0.61] };
 export const shifts = () => layers.map((l) => SHIFT[l.name] ?? [0, 0]);
 const L = (n: string) => layers.findIndex((l) => l.name == n), f = (x: number) => x.toFixed(4);
 const tex = (n: string) => `textureGrad(uAlb,vec3(vU/${f(layers[L(n)].size)},${L(n)}.),gx/${f(layers[L(n)].size)},gy/${f(layers[L(n)].size)}).rgb`, nor = (n: string) => tex(n).replace('uAlb', 'uNrm');
@@ -21,6 +21,15 @@ const over = (n: string, uv: string) => `texture(uAlb,vec3(${uv}/${f(layers[L(n)
 /** a picture from three sides, for curved things. o in metres */
 export const TRI = /* glsl */ `uniform highp sampler2DArray uAlb,uNrm;
 vec4 hkTri(vec3 o,vec3 n,float size,float l){ vec3 w=pow(abs(n),vec3(6.)); w/=w.x+w.y+w.z; o/=size; return texture(uAlb,vec3(o.zy,l))*w.x+texture(uAlb,vec3(o.xz,l))*w.y+texture(uAlb,vec3(o.xy,l))*w.z; }\n`;
+/** the close-up pictures for people, weapons and vehicles (uDet, files d0 to d14): number in the array and metres to one tile. The grey ones are .5 on average, silk, walnut and vinyl bring their own colour */
+export const CLOSE: Record<string, [number, number]> = { skin: [0, 0.06], denim: [1, 0.12], jersey: [2, 0.08], knit: [3, 0.1], wool: [4, 0.1], leather: [5, 0.16], silk: [6, 0.4], trainer: [7, 0.08], bluing: [8, 0.09], phosphate: [9, 0.06], grip: [10, 0.04], walnut: [11, 0.14], chrome: [12, 0.15], vinyl: [13, 0.2], shoe: [14, 0.16] };
+/** what everybody wears: top, trousers or skirt, shoes, and where the top ends in parts of the height */
+const WEAR: Record<string, [string, string, string, number]> = { kit: ['knit', 'denim', 'trainer', 0.565], thug1: ['jersey', 'trainer', 'shoe', 0.54], thug2: ['silk', 'denim', 'shoe', 0.525], thug3: ['leather', 'denim', 'shoe', 0.55], shek: ['wool', 'wool', 'shoe', 0.5], suit1: ['wool', 'wool', 'shoe', 0.5], suit2: ['wool', 'wool', 'shoe', 0.5], kwan: ['wool', 'wool', 'shoe', 0.5], gau: ['leather', 'denim', 'shoe', 0.55], man: ['jersey', 'denim', 'trainer', 0.5], ping: ['trainer', 'wool', 'shoe', 0.5], m1: ['jersey', 'denim', 'trainer', 0.54], m2: ['knit', 'trainer', 'shoe', 0.53], m3: ['jersey', 'wool', 'shoe', 0.53], m5: ['jersey', 'denim', 'shoe', 0.72], m6: ['leather', 'denim', 'trainer', 0.56], f1: ['jersey', 'denim', 'trainer', 0.56], f2: ['jersey', 'jersey', 'trainer', 0.56], f3: ['knit', 'wool', 'shoe', 0.55], f4: ['knit', 'wool', 'shoe', 0.55], f5: ['jersey', 'jersey', 'trainer', 0.5], f6: ['jersey', 'wool', 'shoe', 0.55] };
+export const wear = (id: string, tall: number): [number, number, number, number] => { const w = WEAR[id] ?? ['jersey', 'wool', 'shoe', 0.53]; return [CLOSE[w[0]][0], CLOSE[w[1]][0], CLOSE[w[2]][0], w[3] * tall]; };
+const C = (n: string) => `${CLOSE[n][0]}.`, CS = `float[${Object.keys(CLOSE).length}](${Object.values(CLOSE).map((c) => c[1].toFixed(3)).join(',')})`;
+/** a close-up picture from three sides. o in metres */
+export const DET = /* glsl */ `uniform highp sampler2DArray uDet; const float hkCS[${Object.keys(CLOSE).length}]=${CS};
+vec3 hkDet(vec3 o,vec3 n,float l){ vec3 w=pow(abs(n),vec3(6.)); w/=w.x+w.y+w.z; o/=hkCS[int(l+.5)]; return texture(uDet,vec3(o.zy,l)).rgb*w.x+texture(uDet,vec3(o.xz,l)).rgb*w.y+texture(uDet,vec3(o.xy,l)).rgb*w.z; }\n`;
 const PIC = (n: string) => `${L(n)}.`;
 /** shared by every LEVEL 2 shader */
 export const LAYER_FN = /* glsl */ `
@@ -28,6 +37,7 @@ float hkMeet(float top,float base,float soft){ return clamp((top-base)/soft+.5,0
 /* how sharply the surface turns here, per metre: bevels and rims are high, flats are 0, hollows are negative */
 float hkTurn(vec3 n,vec3 p){ vec3 a=dFdx(n),b=dFdy(n),c=dFdx(p),d=dFdy(p); return (dot(a,c)+dot(b,d))/max(dot(c,c)+dot(d,d),1e-10); }
 /* normal of a height in metres */
+vec3 hkReliefC(vec3 n,vec3 p,float h){ /* for cloth. In a pinched fold the smooth normal leaves the real surface and the slope flips from pixel to pixel: no relief there, and none steeper than 40 degrees */ vec3 a=dFdx(p),b=dFdy(p); float s=dFdx(h),t=dFdy(h); vec3 r=cross(b,n),q=cross(n,a); float d=dot(a,r),e=abs(d)+1e-12,f=smoothstep(.25,.6,e/(length(cross(a,b))+1e-12)); vec3 g=sign(d)*f*(s*r+t*q); return normalize(n-g/max(e,length(g)*1.2)); }
 vec3 hkRelief(vec3 n,vec3 p,float h){ vec3 a=dFdx(p),b=dFdy(p); float s=dFdx(h),t=dFdy(h); vec3 r=cross(b,n),q=cross(n,a); float d=dot(a,r); return normalize(abs(d)*n-sign(d)*(s*r+t*q)); }
 `;
 export const LAYER_DECL = `uniform vec4 uLum[${layers.length}]; uniform sampler2D uTrack; uniform vec4 uTrackW; uniform vec2 uShift[${layers.length}]; uniform float uCare; uniform vec4 uRd[4],uLn[4]; varying vec4 vEd; float hkMet; float hkBump;\n`;
@@ -55,7 +65,7 @@ export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
   float curl=smoothstep(-.14,-.01,w)*(1.-p1); al*=1.+.14*curl; hkBump+=.0008*curl; }
  else if(kd>2.5&&kd<3.5){ /* paint over primer over steel, and rust where the rain gets in */
   float s1=texture2D(uMask,vU*vec2(.31,4.7)+.13).g,s2=texture2D(uMask,vU.yx*vec2(.43,6.1)+.57).g; float hand=${prop ? 'rim*(.6+.8*smoothstep(.55,.95,vW.y-.1)*(1.-smoothstep(1.25,1.6,vW.y)))' : 'rim'};
-  float w=nn*.62+hand*1.9+low*.45+(vLay>26.5?.35:0.)-(e>.3?1.5:2.05)-uCare*.9; float sc=(smoothstep(.335,.36,s1)+smoothstep(.345,.37,s2)*.8)*smoothstep(-.9,.3,nn*.7+hand)*near; w=max(w,sc*.62-.12-uCare*.12);
+  float w=nn*.62+hand*1.9+low*.45+(li==27?.35:0.)-(e>.3?1.5:2.05)-uCare*.9; float sc=(smoothstep(.335,.36,s1)+smoothstep(.345,.37,s2)*.8)*smoothstep(-.9,.3,nn*.7+hand)*near; w=max(w,sc*.62-.12-uCare*.12);
   float p1=smoothstep(0.,.04,w),p2=smoothstep(.27,.33,w),ru=e*smoothstep(-.2,.9,n9*.5+n2*.4-hand*.9+low*.8+.15);
   if(p1>.001){ vec3 rr=${tex('rust')}; rr*=rr; vec3 prim=mix(vec3(.25,.085,.05),vec3(.30,.31,.30),step(.5,t40.r)); vec3 steel=vec3(.50,.49,.47); vec3 un=mix(prim,mix(steel,rr*1.35,ru),p2); un*=1.-.5*(1.-smoothstep(.03,.14,w))*near;
    al=mix(al,un,p1); ro=mix(ro,mix(.72,mix(.34,.92,ru),p2),p1); hkMet=p1*p2*(1.-ru)*.9; hkNs.xy*=1.-.5*p1; hkBump-=(.0005*p1+.0005*p2)*near; hkBump+=.0012*ru*p2*t2.r; }
@@ -127,7 +137,8 @@ export const PAINTED = (glass: boolean) => /* glsl */ `
 export const TRIM = (car: boolean) => /* glsl */ `
  float hkMt=max(vRM.y,0.),hkBp=0.; if(uLevel>1.5){ vec3 o=vOb,on=normalize(vOn);
  float far=length(vViewPosition),nr_=1.-smoothstep(${car ? '5.,14.' : '2.5,7.'},far); float turn=hkTurn(vWN,vW),px=length(dFdx(vW))+length(dFdy(vW));
- ${car ? ROAD : /* glsl */ `
+ ${car ? /* glsl */ `if(uLevel>2.5&&nr_>.01){ if(vRM.y<-.15){ /* seats: dark vinyl, red in taxis and minibuses */ vec3 d3=hkDet(o,on,${C('vinyl')}); float dl=dot(d3,vec3(.3,.59,.11)); diffuseColor.rgb=vRM.y<-.3?d3*d3*1.1:diffuseColor.rgb*clamp(dl/.19,.5,1.8); roughnessFactor=.46; hkBp+=.0006*dl*nr_; }
+  else if(vRM.y>.85){ /* pitted chrome */ float dl=hkDet(o,on,${C('chrome')}).g,pit=smoothstep(.40,.26,dl); diffuseColor.rgb=mix(diffuseColor.rgb*clamp(.5+dl,.6,1.3),vec3(.13,.075,.045),pit*.8*nr_); roughnessFactor+=(.04+.25*abs(dl-.5))*nr_+pit*.5; hkMt*=1.-pit*.7; } }` + ROAD : /* glsl */ `
   float e=max(vRM.z,smoothstep(150.,700.,turn)*(1.-smoothstep(.002,.007,px))),in_=smoothstep(-60.,-400.,turn)*(1.-smoothstep(.002,.007,px)); float n1=mN(o*vec3(26.,26.,14.)+4.),n2=mN(o*130.),n3=mN(o*520.);
   if(vRM.y>.3){ /* steel under grey phosphate under blueing. Hands and the holster take the edges down to bright steel */
    float s1=mN(vec3(o.x*420.,o.y*1900.+o.z*130.,o.z*60.)),s2=mN(vec3(o.x*300.+9.,o.y*700.-o.z*900.,o.z*200.)); float sc=max(smoothstep(.86,.95,s1)*smoothstep(.48,.72,n1),smoothstep(.90,.97,s2)*smoothstep(.55,.75,1.-n1)); float w=max(e*.34+n2*.46+n1*.44-.84,sc*(.10+.22*n2))*mix(.6,1.,nr_); float p1=smoothstep(0.,.05,w),p2=smoothstep(.10,.17,w);
@@ -135,7 +146,9 @@ export const TRIM = (car: boolean) => /* glsl */ `
   else if(vRM.y>-.5){ /* moulded polymer: pebbled, polished where it is held, white scuffs on corners */
    float w=e*.34+n2*.46+n1*.4-.84; float p=smoothstep(0.,.10,w); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.6+.035,p*.8); roughnessFactor=mix(roughnessFactor+.12*(n3-.5),.5,.45*smoothstep(.5,.8,n1)); hkBp+=.00008*n3*nr_; }
   else { float w=e*.38+n2*.44+n1*.4-.80; float p=smoothstep(0.,.12,w); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.20,.095)*(.7+.5*n2),p*.75); roughnessFactor=mix(roughnessFactor,.75,p); }
-  if(uLevel>2.5&&nr_>.01){ /* pictures at their real size: 0.3 m of metal or plastic, 0.35 m of wood */ float me=step(.3,vRM.y),wo=step(vRM.y,-.5); vec4 p3=hkTri(o,on,wo>.5?.35:.3,me>.5?${PIC('metal')}:(wo>.5?${PIC('wood')}:${PIC('plastic')})); float v=dot(p3.rgb*p3.rgb,vec3(.33)); diffuseColor.rgb*=mix(1.,wo>.5?clamp(v/.19,.35,1.7):.68+.64*p3.a,nr_); roughnessFactor+=(.5-p3.a)*(me>.5?.24:.16)*nr_; hkBp+=(wo>.5?.00012:.00004)*p3.a*nr_; }
+  if(uLevel>2.5&&nr_>.01){ /* pictures at their real size: blued and phosphated steel, cut polymer, oiled walnut */ float me=step(.3,vRM.y),wo=step(vRM.y,-.5),ly=wo>.5?${C('walnut')}:(me<.5?${C('grip')}:(abs(vRM.y-.88)<.006?${C('bluing')}:${C('phosphate')})); vec3 d3=hkDet(o,on,ly); float dl=dot(d3,vec3(.3,.59,.11));
+   if(wo>.5) diffuseColor.rgb=mix(diffuseColor.rgb,d3*d3*.85*clamp(dot(diffuseColor.rgb,vec3(.33))/.045,.5,1.3),nr_*.85); else if(vRM.x<.8||me>.5) diffuseColor.rgb*=mix(1.,clamp(pow(dl*2.,1.3),.35,2.2),nr_);
+   roughnessFactor+=(.5-dl)*(me>.5?.5:.2)*nr_; hkBp+=(me>.5?.00003:(wo>.5?.00008:(vRM.x<.8?.0005:0.)))*dl*nr_; }
   /* lint, carbon and old oil stay in the corners; rain stands on the rest in small drops */
   float g=hkMeet(in_*.8+(1.-e)*.12*smoothstep(.2,.9,on.y)+n1*.14,.36+.3*n3,.3); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.048,.04),g*.8); roughnessFactor=mix(roughnessFactor,.85,g*.8); hkMt*=1.-.8*g;
   float w=uRain*smoothstep(-.2,.5,on.y)*nr_; vec3 q=o*420.; float dr=mN(q); roughnessFactor=mix(roughnessFactor,.06,smoothstep(.72,.8,dr)*w); hkBp+=.0004*smoothstep(.68,.9,dr)*w;`} roughnessFactor=clamp(roughnessFactor,.04,1.); }`;
@@ -143,5 +156,9 @@ export const TRIM = (car: boolean) => /* glsl */ `
 export const WORN = /* glsl */ `
  if(uLevel>1.5){ float cl=1.-isSkin; vec3 b=vRest; float n1=mN(b*6.),n2=mN(b*31.)*.6+mN(b*83.)*.4; float y=b.y; float hem=(1.-smoothstep(.02,.34+.16*n1,y))*cl; float k=hem*hkMeet(hem*.8+n2*.3,.62,.5); vec3 mud=mix(vec3(.20,.178,.145),vec3(.055,.048,.04),uWet); diffuseColor.rgb=mix(diffuseColor.rgb,mud,k*.55); hkWear=k;
   float turn=hkTurn(vWN,vW); float rub=smoothstep(12.,60.,turn)*smoothstep(.45,.75,n2)*cl*(1.-smoothstep(4.,8.,length(vViewPosition))); diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.35+.02,rub*.5);
-  if(uLevel>2.5){ /* weave at 0.16 m a tile, fading out before it can shimmer */ float nw=(1.-smoothstep(2.2,5.5,length(vViewPosition)))*cl; if(nw>.01){ vec4 f3=hkTri(b,normalize(vRestN),.16,${PIC('fabric')}); diffuseColor.rgb*=1.+(f3.a-.5)*.42*nw; hkWeave=f3.a*nw; } }
+  if(uLevel>2.5){ /* the cloth itself, at its real size, fading out before it can shimmer. Only the printed silk is seen from across the street */
+   float dv=length(vViewPosition),nw=1.-smoothstep(2.6,6.5,dv); float top=step(uWear.w,y+max(0.,abs(b.x)-.2)*9.); float ly=isSkin>.5?0.:(y<.085?uWear.z:(top>.5?uWear.x:uWear.y)); float silk=step(abs(ly-${C('silk')}),.1)*cl*(1.-step(.2,abs(vFlag-.5)*step(.1,vFlag)));
+   if(ly>.5&&vFlag>.12&&vFlag<.9&&uHero<.5) nw=0.; /* hair and eyes */ if(abs(ly-${C('wool')})<.1&&dot(diffuseColor.rgb,vec3(.33))>.22) ly=${C('jersey')}; /* the white shirt under a suit has no stripes */ if(nw>.01||silk>.5){ vec3 d3=hkDet(b,normalize(vRestN),ly); float dl=dot(d3,vec3(.3,.59,.11));
+    if(silk>.5){ float l=dot(diffuseColor.rgb,vec3(.3,.59,.11)); diffuseColor.rgb=d3*d3*.8*clamp(l/.105,.3,1.7); hkWeave=dl*.3*nw; hkSheen=1.; }
+    else { float q=isSkin>.5?.35:1.; diffuseColor.rgb*=mix(1.,clamp(pow(dl*2.,1.5),.3,2.),nw*q); hkWeave=dl*nw*(isSkin>.5?.35:1.6); hkSheen=step(abs(ly-${C('leather')}),.1)*cl*.8+step(abs(ly-${C('shoe')}),.1)*cl*.5; } } }
   float up=normalize(vWN).y; float soak=cl*uRain*smoothstep(.35,.62,smoothstep(.0,.9,up)*.75+smoothstep(1.15,1.5,y)*.28+n2*.25-.12); soak=max(soak,cl*uWet*(1.-smoothstep(.05,.3+.2*n1,y))*.8); diffuseColor.rgb*=1.-.42*soak; hkSoak=soak; }`;

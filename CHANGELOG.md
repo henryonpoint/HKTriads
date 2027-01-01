@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3
+
+27 new surface pictures, made by the project owner from `docs/TEXTURE_PROMPTS.md`.
+
+- **City:** new façade tiles, mosaic, tea house floor, roller shutters, corrugated sheet, rock, rubber, chequer plate and planks. Bamboo scaffolding is real bamboo, the quays and the foot of the clock tower are granite blocks, and the ferry and the trams are riveted steel.
+- **People, from LEVEL 3:** denim, jersey, knit, suit wool with a pinstripe, leather, trainer canvas and skin pores at their real size. The heavy thug wears a printed silk shirt.
+- **Weapons, from LEVEL 3:** brushed blueing, grey phosphate, a chequered grip and oiled walnut.
+- **Vehicles, from LEVEL 3:** pitted chrome, and vinyl seats, red in taxis and minibuses.
+- Round posts and masts have their grain along them.
+- The new pictures hang the right way up, so rust runs down and light falls on relief from the right side.
+- Fixed: a patch of white speckles on Kit's back while aiming at LEVEL 3.
+- All LEVELs share the city pictures, so LEVELs 0 to 2 change too.
+- The picture of car paint is not used: it is almost blank.
+
 ## 0.3.2
 
 - New pictures for the road, the pavement and the plaster of the tower walls. The pavement now has real slabs with dark joints, gum spots and chipped corners. Road and walls change only a little, because the game's own dirt and paint lie over them.
