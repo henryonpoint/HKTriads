@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.1
+
+- In the new places, people behind counters and in the stand duck when there is trouble. Before, they tried to run and got stuck. The street behaves as it did.
+- The grand hotel at the harbour has clean walls, and its name is no longer hidden behind the canopy.
+- Rain soaks into the sand at Repulse Bay instead of standing on it in mirrors.
+- The area test now also takes a taxi and drives it in every place.
+
 ## 0.2.0
 
 **Happy Valley: a race that is really run.** With this, free roam has six places: Cheung Lok Street, Tsim Sha Tsui, Aberdeen, Victoria Peak, Repulse Bay and Happy Valley.
@@ -9,7 +16,6 @@
 - **Around it:** Wong Nai Chung Road with double-decker trams at the stop, shops under the flats, and the old graveyard that faces the track.
 - **An Honest Horse:** an errand for a groom. Do it, and he tells you which horse ate well.
 - Trams run to the harbour and the Peak, buses to Aberdeen, the Peak and Repulse Bay. The trams in the street stand still.
-- People behind counters and in the stand duck when there is trouble. Before, they tried to run and got stuck.
 - The figures high up in the stand are simple ones, made to be seen from a distance.
 
 ## 0.1.9
