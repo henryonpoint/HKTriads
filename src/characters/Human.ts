@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Actor } from './Actor';
-import { clamp, damp, dampAngle, rnd } from '../core/util';
+import { clamp, damp, dampAngle, rnd, rand } from '../core/util';
 import type { Game } from '../core/Game';
 export interface Hurt { dmg: number; dir: THREE.Vector3; kind: 'fist' | 'gun' | 'car' | 'fall'; part?: 'head' | 'torso' | 'legs'; push?: number; down?: boolean; by?: Human; stun?: number }
 let UID = 1;
@@ -11,13 +11,13 @@ export class Human {
   get fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   eye(o = new THREE.Vector3()) { return o.set(this.pos.x, this.pos.y + (this.crouching ? 0.95 : 1.52) * this.a.s, this.pos.z); }
   chest(o = new THREE.Vector3()) { return o.set(this.pos.x, this.pos.y + (this.downT > 0 || this.dead ? 0.25 : this.crouching ? 0.7 : 1.2) * this.a.s, this.pos.z); }
-  step() { const d = this.pos.distanceTo(this.g.audio.ear); if (d > 16) return; const s = this.a.speed, out = this.g.outdoors(this.pos); this.g.audio.sfx(this.g.surface(this.pos), this.pos, (0.1 + Math.min(s, 6) * 0.055) * (this.side == 'kit' ? 0.75 : 0.8), 1, 1.4); if (out && Math.random() < 0.4) this.g.audio.sfx('splash', this.pos, 0.03 + s * 0.012, 1.3, 1.3); if (out && s > 2.4) this.g.fx.splash(this.pos); }
+  step() { const d = this.pos.distanceTo(this.g.audio.ear); if (d > 16) return; const s = this.a.speed, out = this.g.outdoors(this.pos); this.g.audio.sfx(this.g.surface(this.pos), this.pos, (0.1 + Math.min(s, 6) * 0.055) * (this.side == 'kit' ? 0.75 : 0.8), 1, 1.4); if (out && rand() < 0.4) this.g.audio.sfx('splash', this.pos, 0.03 + s * 0.012, 1.3, 1.3); if (out && s > 2.4) this.g.fx.splash(this.pos); }
   /** segment test against body capsule and head; returns distance and part */
   ray(o: THREE.Vector3, d: THREE.Vector3, max: number): { t: number; part: Hurt['part'] } | null {
     if (this.ko && this.dead) return null; const dx = this.pos.x - o.x, dz = this.pos.z - o.z, L = d.x * d.x + d.z * d.z, t = L > 1e-6 ? (dx * d.x + dz * d.z) / L : 0; if (t < -0.5 || t > max + 0.5) return null; const px = o.x + d.x * t - this.pos.x, pz = o.z + d.z * t - this.pos.z, r = Math.hypot(px, pz), y = o.y + d.y * t - this.pos.y; if (r > 0.34) return null;
     if (this.downT > 0 || this.dead) return y > 0 && y < 0.45 && r < 0.34 ? { t, part: 'torso' } : null; const h = (this.crouching ? 1.15 : 1.72) * this.a.s, hd = h - 0.13; if (y > h + 0.04 || y < 0) return null; const e = Math.hypot(r, y - hd); if (y > hd - 0.13) return e < 0.155 ? { t, part: 'head' } : null; return r < (y > h * 0.5 ? 0.27 : 0.21) ? { t, part: y > h * 0.5 ? 'torso' : 'legs' } : null; }
   hurt(h: Hurt) {
-    if (this.dead) return; let d = h.dmg; if (h.part == 'head') d *= h.kind == 'gun' ? 2.8 : 1.2; if (h.part == 'legs') d *= 0.65; this.hp -= d; this.lastHit = this.g.t; this.a.hurt(h.dir, h.kind == 'gun' ? 0.7 : 0.55 + Math.min(h.dmg, 30) / 40); this.stun = Math.max(this.stun, h.stun ?? 0.25); this.vel.addScaledVector(h.dir, h.push ?? 0.5); this.a.mat.userData.hurt.value = clamp(1 - this.hp / this.max); this.onHurt?.(h); if (this.hp <= 0) this.die(h); else if (h.down && this.downT <= 0) this.knock(h); else if (Math.random() < 0.6) this.g.audio.sfx('gasp', this.pos, 0.3, this.a.id[0] == 'f' ? 1.35 : rnd(0.85, 1)); }
+    if (this.dead) return; let d = h.dmg; if (h.part == 'head') d *= h.kind == 'gun' ? 2.8 : 1.2; if (h.part == 'legs') d *= 0.65; this.hp -= d; this.lastHit = this.g.t; this.a.hurt(h.dir, h.kind == 'gun' ? 0.7 : 0.55 + Math.min(h.dmg, 30) / 40); this.stun = Math.max(this.stun, h.stun ?? 0.25); this.vel.addScaledVector(h.dir, h.push ?? 0.5); this.a.mat.userData.hurt.value = clamp(1 - this.hp / this.max); this.onHurt?.(h); if (this.hp <= 0) this.die(h); else if (h.down && this.downT <= 0) this.knock(h); else if (rand() < 0.6) this.g.audio.sfx('gasp', this.pos, 0.3, this.a.id[0] == 'f' ? 1.35 : rnd(0.85, 1)); }
   knock(h: Hurt) { this.downT = 2.3; this.yaw = Math.atan2(-h.dir.x, -h.dir.z); this.a.move = null; this.a.playClip('Death01', 1.7, true, 0.12); this.g.audio.sfx('soft', this.pos, 0.6); }
   die(h: Hurt) { this.hp = 0; this.dead = true; this.ko = true; this.downT = 99; if (h.kind == 'gun' || h.kind == 'fist') this.yaw = Math.atan2(-h.dir.x, -h.dir.z); this.a.move = null; this.a.aim = 0; this.a.talking = 0; this.a.look = null; this.a.playClip('Death01', 1.35, true, 0.08); this.g.audio.sfx('scream', this.pos, 0.22, this.a.id[0] == 'f' ? 1.5 : 0.95); setTimeout(() => this.g.audio.sfx('soft', this.pos, 0.7), 500); this.onDeath?.(); }
   /** shared tail of every update: knock-down recovery and applying the transform */

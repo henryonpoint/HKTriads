@@ -1,0 +1,13 @@
+/** One number for how far the picture has been pushed: 0 is the look of version 0.1.3, 5 is everything. Every visual upgrade asks `at(n)`, or reads uLevel in a shader, so 0 always stays what it was. */
+export const MAX_LEVEL = 5;
+/** what each level adds on top of the one below. Keep this list in step with the code */
+export const UPGRADES: { level: number; name: string }[] = [
+  { level: 1, name: 'Hands and weapons draw back from walls instead of going into them' },
+];
+export const uLevel = { value: 0 };
+const heard: ((n: number) => void)[] = [];
+export const level = () => uLevel.value;
+export const at = (n: number) => uLevel.value >= n;
+export function setLevel(n: number) { n = Math.max(0, Math.min(MAX_LEVEL, Math.round(Number(n)) || 0)); if (n == uLevel.value) return; uLevel.value = n; for (const f of heard) f(n); }
+/** for upgrades that must build or free something when they switch */
+export const onLevel = (f: (n: number) => void) => void heard.push(f);

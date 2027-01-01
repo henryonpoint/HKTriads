@@ -1,4 +1,5 @@
 import R from '@dimforge/rapier3d-compat';
+import { rand } from '../core/util';
 import * as THREE from 'three';
 import type { Collider } from '../environment/Builder';
 export const RAPIER = R;
@@ -17,6 +18,6 @@ export class Physics {
   sphere(o: THREE.Vector3, d: THREE.Vector3, r: number, max: number, mask = G_STATIC) { const h = this.w.castShape(o, { x: 0, y: 0, z: 0, w: 1 }, d, new R.Ball(r), 0, max, true, undefined, grp(0xffff, mask)); return h ? h.time_of_impact : max; }
   ground(p: THREE.Vector3, up = 1, down = 3) { this.ray.origin.x = p.x; this.ray.origin.y = p.y + up; this.ray.origin.z = p.z; this.ray.dir.x = 0; this.ray.dir.y = -1; this.ray.dir.z = 0; const h = this.w.castRay(this.ray, up + down, true, undefined, grp(0xffff, G_STATIC)); return h ? p.y + up - h.timeOfImpact : -99; }
   /** small physical prop (casings, glass, tiles) */
-  spawn(m: THREE.Object3D, half: [number, number, number], v: THREE.Vector3, life = 6) { if (this.debris.length > 70) { const o = this.debris.shift(); o.m.removeFromParent(); this.w.removeRigidBody(o.b); } const b = this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(m.position.x, m.position.y, m.position.z).setLinvel(v.x, v.y, v.z).setAngvel({ x: Math.random() * 30 - 15, y: Math.random() * 30 - 15, z: Math.random() * 30 - 15 }).setCcdEnabled(half[0] < 0.02)); this.w.createCollider(R.ColliderDesc.cuboid(...half).setRestitution(0.35).setDensity(300).setCollisionGroups(grp(G_DYN, G_STATIC | G_DYN)), b); this.debris.push({ b, m, life }); }
+  spawn(m: THREE.Object3D, half: [number, number, number], v: THREE.Vector3, life = 6) { if (this.debris.length > 70) { const o = this.debris.shift(); o.m.removeFromParent(); this.w.removeRigidBody(o.b); } const b = this.w.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(m.position.x, m.position.y, m.position.z).setLinvel(v.x, v.y, v.z).setAngvel({ x: rand() * 30 - 15, y: rand() * 30 - 15, z: rand() * 30 - 15 }).setCcdEnabled(half[0] < 0.02)); this.w.createCollider(R.ColliderDesc.cuboid(...half).setRestitution(0.35).setDensity(300).setCollisionGroups(grp(G_DYN, G_STATIC | G_DYN)), b); this.debris.push({ b, m, life }); }
   step(dt: number) { this.w.timestep = dt; this.w.step(); for (let i = this.debris.length; i--; ) { const d = this.debris[i], t = d.b.translation(), q = d.b.rotation(); d.m.position.set(t.x, t.y, t.z); d.m.quaternion.set(q.x, q.y, q.z, q.w); if ((d.life -= dt) < 0) { d.m.removeFromParent(); this.w.removeRigidBody(d.b); this.debris.splice(i, 1); } } }
 }

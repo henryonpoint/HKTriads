@@ -1,5 +1,8 @@
 window.T = { G: window.G, log: (...a) => console.log('> ' + a.map((x) => (typeof x == 'string' ? x : JSON.stringify(x))).join(' ')),
-  async run(s, each) { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { if (each && each(i) === false) return; G.drawOff = true; G.frame(1 / 60); G.drawOff = false; if (i % 6 == 0) await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } },
+  async run(s, each) { const n = Math.round(s * 60); for (let i = 0; i < n; i++) { if (each && each(i) === false) return; if (this.tape) this.tape.push(this.hands()); G.drawOff = true; G.frame(1 / 60); G.drawOff = false; if (i % 6 == 0) await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); } },
+  /** what the player's hands are doing this step, and how to do it again: recorded runs are just a list of these */
+  hands() { const I = G.input, r = (x) => +x.toFixed(4), h = {}; if (I.virtual) h.v = [r(I.virtual.x), r(I.virtual.y)]; if (I.mx || I.my) { I.mx = r(I.mx); I.my = r(I.my); h.m = [I.mx, I.my]; } if (I.virtual) I.virtual = { x: h.v[0], y: h.v[1] }; if (I.down.size) h.d = [...I.down]; if (I.pressed.size) h.p = [...I.pressed]; for (const k of ['aim', 'fire', 'fireP']) if (I[k]) h[k] = 1; return h; },
+  play(h) { const I = G.input; I.virtual = h.v ? { x: h.v[0], y: h.v[1] } : null; I.mx = h.m?.[0] ?? 0; I.my = h.m?.[1] ?? 0; I.down = new Set(h.d); I.pressed = new Set(h.p); I.aim = !!h.aim; I.fire = !!h.fire; I.fireP = !!h.fireP; },
   async shot(n) { G.draw(1 / 60); G.draw(1 / 60); await window.snap(n); }, hold(c, on = true) { on ? G.input.down.add(c) : G.input.down.delete(c); }, tap(c) { G.input.pressed.add(c); } };
 // A bot that plays through the real input layer (move axis, mouse deltas, buttons).
 Object.assign(T, { path: [], goal: null, re: 0,

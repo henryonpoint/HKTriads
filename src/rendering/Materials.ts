@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import layers from '../environment/layers.json';
 import { asset } from '../core/util';
+import { uLevel } from './Level';
 export const LAYER: Record<string, number> = Object.fromEntries(layers.map((l, i) => [l.name, i]));
 export const MAXACT = 14, MAXCAR = 8;
 const blank3 = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); blank3.type = THREE.HalfFloatType; blank3.needsUpdate = true;
@@ -9,7 +10,7 @@ export const U = {
   uVolR: { value: blank3 as THREE.Data3DTexture }, uVolG: { value: blank3 as THREE.Data3DTexture }, uVolB: { value: blank3 as THREE.Data3DTexture }, uVolMin: { value: new THREE.Vector3() }, uVolInv: { value: new THREE.Vector3(1, 1, 1) },
   uTime: { value: 0 }, uWet: { value: 1 }, uRain: { value: 0 }, uNight: { value: 1 }, uMask: { value: null as THREE.Texture }, uPuddle: { value: null as THREE.Texture },
   uRefl: { value: null as THREE.Texture }, uReflM: { value: new THREE.Matrix4() }, uReflOn: { value: 0 }, uAct: { value: Array.from({ length: MAXACT }, () => new THREE.Vector4(0, -99, 0, 1)) }, uCar: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, 1, 0)) }, uCarS: { value: Array.from({ length: MAXCAR }, () => new THREE.Vector4(0, 0, -99, 0)) },
-  uAlb: { value: null as THREE.Texture }, uNrm: { value: null as THREE.Texture }, uSize: { value: layers.map((l) => l.size) }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0, 0, 0) },
+  uAlb: { value: null as THREE.Texture }, uNrm: { value: null as THREE.Texture }, uSize: { value: layers.map((l) => l.size) }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0, 0, 0) }, uLevel,
 };
 const COMMON = /* glsl */ `
 uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun; uniform float uTime,uWet,uRain,uNight; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;

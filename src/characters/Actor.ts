@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { characterMaterial } from '../rendering/Materials';
-import { asset, clamp, damp, lerp, smooth, wrap } from '../core/util';
+import { asset, clamp, damp, lerp, smooth, wrap, rand } from '../core/util';
 import { MOVE, POSE, Key, Move, Pose } from './Poses';
 const V = THREE.Vector3, Q = THREE.Quaternion; const v1 = new V(), v2 = new V(), v3 = new V(), v4 = new V(), v5 = new V(), q1 = new Q(), q2 = new Q(), q3 = new Q(), m1 = new THREE.Matrix4(), X = new V(1, 0, 0), UPV = new V(0, 1, 0);
 interface Clip { n: number; dur: number; q: Float32Array; hip: Float32Array; speed: number; off: number }
@@ -23,10 +23,10 @@ function sample(c: Clip, t: number, w: number, acc: Float32Array, hip: THREE.Vec
 export class Actor {
   root = new THREE.Group(); body: THREE.Group; bones: THREE.Bone[] = []; mesh: THREE.SkinnedMesh; mat: THREE.MeshStandardMaterial; s = 1; legs = 0.9; hipRest = new V(); id: string;
   /** locomotion inputs */
-  speed = 0; moveDir = 0; crouch = 0; phase = Math.random(); turnLean = 0; stance: 'idle' | 'combat' = 'idle'; still = 1;
+  speed = 0; moveDir = 0; crouch = 0; phase = rand(); turnLean = 0; stance: 'idle' | 'combat' = 'idle'; still = 1;
   /** layers */
   pose: Pose | null = null; poseB: Pose | null = null; poseMix = 0; poseW = 0; private poseT: Pose = POSE.stand; move: Move | null = null; moveT = 0; moveName = ''; private moveW = 0; private cur: Pose = {}; aim = 0; aimPitch = 0; aimYaw = 0; recoil = 0; air = 0; gun: THREE.Object3D | null = null; twoHand = false; ready = 0;
-  look: THREE.Vector3 | null = null; private ly = 0; private lp = 0; hitV = new V(); private hitS = new V(); clip: { c: Clip; t: number; rate: number; w: number; hold: boolean } | null = null; clipW = 0; foot: [number, number] = [0, 0]; private fy = [0, 0]; talking = 0; smile = 0; private blinkT = 2; breath = Math.random() * 6; lod = 0; private acc = 0; onStep: (side: number) => void; private lastP = 0; hunch = 0;
+  look: THREE.Vector3 | null = null; private ly = 0; private lp = 0; hitV = new V(); private hitS = new V(); clip: { c: Clip; t: number; rate: number; w: number; hold: boolean } | null = null; clipW = 0; foot: [number, number] = [0, 0]; private fy = [0, 0]; talking = 0; smile = 0; private blinkT = 2; breath = rand() * 6; lod = 0; private acc = 0; onStep: (side: number) => void; private lastP = 0; hunch = 0;
   constructor(id: string, src: THREE.Group, tint?: THREE.ColorRepresentation) { this.id = id; this.body = cloneSkinned(src) as THREE.Group; this.root.add(this.body); this.body.traverse((o: any) => { if (o.isBone) this.bones.push(o); if (o.isSkinnedMesh) this.mesh = o; }); this.mat = characterMaterial(this.mesh.material as any); this.mesh.material = this.mat; this.mat.userData.hero.value = src.userData.hero ? 1 : 0; if (tint) this.mat.userData.tintTop.value.set(tint); this.mesh.frustumCulled = false; this.hipRest.copy(this.bone('hips').position); const e = src.userData; this.s = (e.height ?? 1.75) / 1.75; this.legs = e.legs ?? 0.9; }
   bone(n: string) { return this.bones[B['DEF-' + n]]; }
   static async make(id: string, tint?: THREE.ColorRepresentation) { return new Actor(id, await loadCharacter(id), tint); }
@@ -72,11 +72,11 @@ export class Actor {
     // gaze
     let ty = 0, tp = 0; if (this.look && live > 0.5) { const h = this.bone('head').getWorldPosition(v1), d = v2.copy(this.look).sub(h).applyQuaternion(q1.copy(rq).invert()); ty = Math.atan2(d.x, d.z); tp = -Math.atan2(d.y, Math.hypot(d.x, d.z)); if (Math.abs(ty) > 1.9) { ty = 0; tp = 0; } } this.ly = damp(this.ly, clamp(ty, -1.15, 1.15), 5, dt); this.lp = damp(this.lp, clamp(tp, -0.6, 0.6), 5, dt); const hd = g('hd'); let hx = this.lp - (this.look ? 0 : 0.17 * live * (1 - aimW) * (1 - (hd ? hd.w * 0.8 : 0))) - (this.look ? pitch * 0.7 : 0) + (hd ? hd.v[0] * hd.w : 0) + aimW * (pitch + this.aimPitch * -0.1) * -0.3 + this.hitV.z * 0.8, hy = this.ly + (hd ? hd.v[1] * hd.w : 0) - (this.look ? yaw * 0.8 : sy * 0.9) + this.hitV.y, hz = (hd ? hd.v[2] * hd.w : 0) + Math.sin(this.breath * 0.37) * 0.012; if (this.talking > 0) hx += Math.sin(this.breath * 5.1) * 0.03 + Math.sin(this.breath * 2.3) * 0.03; if (live > 0.1) for (const [n, w] of [['neck', 0.4], ['head', 0.6]] as const) { q1.setFromEuler(new THREE.Euler(hx * w, hy * w, hz * w, 'YXZ')); q2.copy(rq).invert(); q1.premultiply(rq).multiply(q2); this.rotW(this.bone(n), q1); }
     // face
-    const mi = this.mesh.morphTargetInfluences; if (mi && mi.length) { this.blinkT -= dt; if (this.blinkT < -0.12) this.blinkT = 1.5 + Math.random() * 4; mi[0] = this.blinkT < 0 ? Math.sin((-this.blinkT / 0.12) * Math.PI) : 0; if (this.clip?.hold) mi[0] = damp(mi[0], 0.9, 3, dt); this.talking = Math.max(0, this.talking - dt); const m = this.talking > 0 ? 0.3 + 0.35 * Math.sin(this.breath * 23) + 0.3 * Math.sin(this.breath * 14.3) : 0; mi[1] = damp(mi[1], clamp(m, 0, 0.9), 24, dt); mi[2] = damp(mi[2], this.smile, 3, dt); mi[3] = damp(mi[3], this.stance == 'combat' ? 0.5 : 0, 4, dt); }
+    const mi = this.mesh.morphTargetInfluences; if (mi && mi.length) { this.blinkT -= dt; if (this.blinkT < -0.12) this.blinkT = 1.5 + rand() * 4; mi[0] = this.blinkT < 0 ? Math.sin((-this.blinkT / 0.12) * Math.PI) : 0; if (this.clip?.hold) mi[0] = damp(mi[0], 0.9, 3, dt); this.talking = Math.max(0, this.talking - dt); const m = this.talking > 0 ? 0.3 + 0.35 * Math.sin(this.breath * 23) + 0.3 * Math.sin(this.breath * 14.3) : 0; mi[1] = damp(mi[1], clamp(m, 0, 0.9), 24, dt); mi[2] = damp(mi[2], this.smile, 3, dt); mi[3] = damp(mi[3], this.stance == 'combat' ? 0.5 : 0, 4, dt); }
     this.recoil = damp(this.recoil, 0, 12, dt); const st = Math.floor(this.phase * 2); if (st != this.lastP) { this.lastP = st; if (sp > 0.3 && live > 0.5 && this.air < 0.3) this.onStep?.(st); }
   }
   curl(L: string, a: number) { for (const f of ['f_index', 'f_middle', 'f_ring', 'f_pinky']) for (const k of [1, 2, 3]) { const b = this.bone(`${f}0${k}${L}`); if (k > 1) b.quaternion.setFromAxisAngle(X, a * 0.95); else { const r = (b as any).r0 ?? ((b as any).r0 = new Q(0, L == 'L' ? 0.7071 : -0.7071, 0, 0.7071)); b.quaternion.copy(r).multiply(q1.setFromAxisAngle(X, a * 0.75)); } } }
-  hurt(dir: THREE.Vector3, k: number) { const d = v1.copy(dir).applyQuaternion(this.root.getWorldQuaternion(q1).invert()); this.hitS.x += -d.x * k * 7; this.hitS.z += d.z * k * 8; this.hitS.y += (Math.random() - 0.5) * k * 6; }
+  hurt(dir: THREE.Vector3, k: number) { const d = v1.copy(dir).applyQuaternion(this.root.getWorldQuaternion(q1).invert()); this.hitS.x += -d.x * k * 7; this.hitS.z += d.z * k * 8; this.hitS.y += (rand() - 0.5) * k * 6; }
   head(o = new V()) { return this.bone('head').getWorldPosition(o).add(v1.set(0, 0.09 * this.s, 0)); }
   dispose() { this.root.removeFromParent(); this.mat.dispose(); }
 }
