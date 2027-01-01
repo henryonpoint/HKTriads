@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U } from './Materials';
+const R = 24, DEEP = 60;
 /** Sunshine for the parts of the city that have a clear sky. The sun keeps one place, so its shadow picture of everything that stands still is drawn once at load and only read afterwards. */
 export class Sun {
   private rt: THREE.WebGLRenderTarget; constructor(readonly dir = new THREE.Vector3(-0.5, 0.8, 0.46).normalize(), private size = 4096) {}
@@ -16,3 +17,19 @@ export class Sun {
   /** `day` 0-1, `clear` 0-1. The lower the day, the redder the sun */
   set(day: number, clear: number) { const k = day * clear, low = 1 - day; U.uSunny.value = clear; U.uSunC.value.set(4.3, 3.95 - 1.3 * low, 3.3 - 2.2 * low).multiplyScalar(k * (1 - 0.35 * low)); U.uSky.value.set(1 - 0.5 * k, 1 - 0.38 * k, 1 - 0.2 * k); }
 }
+/** LEVEL 4: people, vehicles and trams cast their real outline. Whatever moves (layer 4) is drawn from the sun once per frame, for a square round the camera */
+export class MovingSun {
+  private rt: THREE.WebGLRenderTarget; private c = new THREE.OrthographicCamera(-R, R, R, -R, 0, 2 * DEEP); private m = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide }); private v = new THREE.Vector3();
+  constructor() { this.c.layers.set(4); }
+  /** `size` 0 switches it off */
+  draw(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.Camera, size: number) {
+    U.uDynOn.value = 0; if (!size || U.uSunC.value.y < 0.001) return;
+    if (this.rt?.width != size) { this.rt?.depthTexture.dispose(); this.rt?.dispose(); const d = new THREE.DepthTexture(size, size, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; this.rt = new THREE.WebGLRenderTarget(size, size, { depthTexture: d, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); U.uDynMap.value = d; }
+    const c = this.c, v = this.v, e = cam.matrixWorld.elements, D = U.uSunD.value, l = Math.hypot(e[8], e[10]) || 1, px = (2 * R) / size; /* a little ahead of the camera, moved in whole texels so that edges stand still */
+    c.position.set(0, 0, 0); c.lookAt(v.copy(D).negate()); c.updateMatrixWorld(true); v.set(e[12] - (e[8] / l) * R * 0.6, e[13], e[14] - (e[10] / l) * R * 0.6).applyMatrix4(c.matrixWorldInverse); v.x = Math.round(v.x / px) * px; v.y = Math.round(v.y / px) * px; v.z += DEEP; c.position.copy(v.applyMatrix4(c.matrixWorld)); c.updateMatrixWorld(true);
+    const env = scene.environment, t = gl.getRenderTarget(); scene.environment = null; scene.overrideMaterial = this.m; gl.setRenderTarget(this.rt); gl.clear(); gl.render(scene, c); gl.setRenderTarget(t); scene.overrideMaterial = null; scene.environment = env;
+    U.uDynM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uDynOn.value = 1 / size;
+  }
+}
+/** marks something as moving, so that it throws a shadow */
+export const casts = (o: THREE.Object3D) => { o.traverse((x) => { const m = x as THREE.Mesh; if (m.isMesh && (m.name == 'glass' || !(Array.isArray(m.material) ? m.material[0] : m.material).transparent)) m.layers.enable(4); }); return o; };

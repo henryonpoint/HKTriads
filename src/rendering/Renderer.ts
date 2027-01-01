@@ -1,11 +1,12 @@
-import { uLevel } from './Level';
+import { at, uLevel } from './Level';
+import { MovingSun, casts } from './Sun';
 import * as THREE from 'three';
 import { anisotropy, U } from './Materials';
 import { clamp, damp } from '../core/util';
-export interface Quality { scale: number; msaa: number; refl: number; fog: number; ao: boolean; bloom: boolean; tex: number; peds: number; cars: number; view: number }
+export interface Quality { scale: number; msaa: number; refl: number; fog: number; ao: boolean; bloom: boolean; tex: number; peds: number; cars: number; view: number; /** side of the shadow picture of everything that moves */ shadow: number }
 export const PRESETS: Record<string, Quality> = {
-  low: { scale: 0.7, msaa: 0, refl: 0, fog: 6, ao: false, bloom: true, tex: 512, peds: 16, cars: 4, view: 150 }, medium: { scale: 0.85, msaa: 2, refl: 0.35, fog: 8, ao: true, bloom: true, tex: 512, peds: 30, cars: 6, view: 220 },
-  high: { scale: 1, msaa: 4, refl: 0.5, fog: 12, ao: true, bloom: true, tex: 1024, peds: 46, cars: 8, view: 300 }, ultra: { scale: 1.25, msaa: 4, refl: 0.75, fog: 18, ao: true, bloom: true, tex: 1024, peds: 60, cars: 9, view: 400 },
+  low: { scale: 0.7, msaa: 0, refl: 0, fog: 6, ao: false, bloom: true, tex: 512, peds: 16, cars: 4, view: 150, shadow: 0 }, medium: { scale: 0.85, msaa: 2, refl: 0.35, fog: 8, ao: true, bloom: true, tex: 512, peds: 30, cars: 6, view: 220, shadow: 1024 },
+  high: { scale: 1, msaa: 4, refl: 0.5, fog: 12, ao: true, bloom: true, tex: 1024, peds: 46, cars: 8, view: 300, shadow: 2048 }, ultra: { scale: 1.25, msaa: 4, refl: 0.75, fog: 18, ao: true, bloom: true, tex: 1024, peds: 60, cars: 9, view: 400, shadow: 2048 },
 };
 const QV = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,1.,1.); }`;
 /** layer 0 = everything; 1 = small things left out of the wet-ground reflection; 2 = not in reflection at all (ground, particles) */
@@ -27,7 +28,7 @@ export class Renderer {
       { tD: { value: null }, uVolR: U.uVolR, uVolG: U.uVolG, uVolB: U.uVolB, uVolMin: U.uVolMin, uVolInv: U.uVolInv, cam: { value: new THREE.Vector3() }, iVP: { value: new THREE.Matrix4() }, V: { value: new THREE.Matrix4() }, near: { value: 0.1 }, far: { value: 300 }, uTime: U.uTime, uNight: U.uNight, uSunny: U.uSunny, uSunD: U.uSunD, uDens: { value: 0.02 }, uAO: { value: 1 }, px: { value: new THREE.Vector2() }, STEPS: { value: 12 }, fy: { value: 1 } });
     this.downM = M(`uniform sampler2D t; uniform vec2 px; uniform float first; vec3 s(vec2 o){ vec3 c=texture2D(t,vUv+o*px).rgb; if(first>.5){ c=min(c,vec3(22.)); float l=max(c.r,max(c.g,c.b)); c*=smoothstep(.55,1.9,l); c/=1.+l*.06; } return c; } void main(){ vec3 a=s(vec2(0.))*.25; a+=(s(vec2(1.,1.))+s(vec2(-1.,1.))+s(vec2(1.,-1.))+s(vec2(-1.,-1.)))*.125; a+=(s(vec2(2.,0.))+s(vec2(-2.,0.))+s(vec2(0.,2.))+s(vec2(0.,-2.)))*.0625; gl_FragColor=vec4(a,1.); }`, { t: { value: null }, px: { value: new THREE.Vector2() }, first: { value: 0 } });
     this.upM = M(`uniform sampler2D t,b; uniform vec2 px; uniform float k; void main(){ vec3 a=vec3(0.); for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){ float w=(i==0?2.:1.)*(j==0?2.:1.)/16.; a+=texture2D(t,vUv+vec2(i,j)*px).rgb*w; } gl_FragColor=vec4(texture2D(b,vUv).rgb+a*k,1.); }`, { t: { value: null }, b: { value: null }, px: { value: new THREE.Vector2() }, k: { value: 0.85 } });
-    this.outM = M(/* glsl */ `uniform sampler2D tC,tH,tB,tA; uniform highp sampler2D tD; uniform vec2 px,hpx; uniform float expo,uTime,uBloom,hurt,fade,desat,focus,near,far,bars,bright,aa,uNight,uSunny;
+    this.outM = M(/* glsl */ `uniform sampler2D tC,tH,tB,tA; uniform highp sampler2D tD; uniform vec2 px,hpx; uniform float expo,uTime,uBloom,hurt,fade,desat,focus,near,far,bars,bright,aa,uNight,uSunny,uLevel;
       float lz(float d){ return near*far/(far-d*(far-near)); }
       float AO; vec4 halfUp(vec2 uv,float z){ vec3 f=vec3(0.); float T=0.,A=0.,w=0.; vec2 b=(floor(uv/hpx-.5)+.5)*hpx; for(int i=-1;i<3;i++)for(int j=-1;j<3;j++){ vec2 u=b+vec2(i,j)*hpx; vec4 s=texture2D(tH,u); float zz=lz(texture2D(tD,u).r); float k=1./(.02+abs(zz-z)/z*9.); f+=s.rgb*k; T+=s.a*k; A+=texture2D(tA,u).r*k; w+=k; } AO=A/w; return vec4(f/w,T/w); }
       vec3 agx(vec3 v){ const mat3 m=mat3(.842479062253094,.0423282422610123,.0423756549057051,.0784335999999992,.878468636469772,.0784336,.0792237451477643,.0791661274605434,.879142973793104); v=m*v; v=clamp(log2(max(v,1e-10)),-12.47393,4.026069); v=(v+12.47393)/16.5; vec3 x2=v*v,x4=x2*x2; v=15.5*x4*x2-40.14*x4*v+31.96*x4-6.868*x2*v+.4298*x2+.1191*v-.00232; return v; }
@@ -39,8 +40,8 @@ export class Renderer {
        vec4 h=halfUp(vUv,z); float T=h.a,ao=AO; float lum=dot(col,vec3(.3,.59,.11)); col*=mix(ao,1.,clamp(lum*.35*uNight,0.,.85)); col=col*T+h.rgb; col+=texture2D(tB,vUv).rgb*uBloom;
        col*=expo; vec3 g=agx(max(col,0.)); 
        float l=dot(g,vec3(.2126,.7152,.0722)); g=mix(vec3(l),g,1.24*(1.-desat)); g=pow(max(g,0.),vec3(1.14)); g=mix(g,g*vec3(.90,.99,1.12)+vec3(-.004,.002,.011),(1.-smoothstep(0.,.42,l))*.75); g=mix(g,g*vec3(1.05,1.,.93),smoothstep(.45,.95,l)*.6);
-       g=agxo(g); g=clamp(g,0.,1.); g=mix(g,g*g*(3.-2.*g),.18); if(uSunny*(1.-uNight)>.001){ /* hard tropical light: deeper shadows, fuller colours */ float k=uSunny*(1.-uNight); vec3 q=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,1.28); q=clamp(q*1.10,0.,1.); q=mix(q,q*q*(3.-2.*q),.42); g=mix(g,q,k); } float v=1.-r2*.85; g*=mix(1.,v,.75); g=mix(g,vec3(dot(g,vec3(.33)))*vec3(.9,.18,.14),hurt*smoothstep(.1,.5,r2)*.9); float n=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453)-.5; g+=n*.022*(1.-l*.6); g*=bright; g*=1.-fade; if(abs(c.y)>.5-bars*.1) g=vec3(0.); gl_FragColor=vec4(g,1.); }`,
-      { tC: { value: null }, tH: { value: null }, tB: { value: null }, tA: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2() }, hpx: { value: new THREE.Vector2() }, expo: { value: 1 }, uTime: U.uTime, uNight: U.uNight, uSunny: U.uSunny, uBloom: { value: 0.16 }, hurt: { value: 0 }, fade: { value: 0 }, desat: { value: 0 }, focus: { value: 0 }, near: { value: 0.1 }, far: { value: 300 }, bars: { value: 0 }, bright: { value: 1 }, aa: { value: 0 } });
+       g=agxo(g); g=clamp(g,0.,1.); g=mix(g,g*g*(3.-2.*g),.18); if(uSunny*(1.-uNight)>.001){ /* hard tropical light: deeper shadows, fuller colours */ float k=uSunny*(1.-uNight); vec3 q=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,1.28); q=clamp(q*1.10,0.,1.); q=mix(q,q*q*(3.-2.*q),.42); g=mix(g,q,k); } if(uLevel>3.5&&uNight<.999){ /* a bright grey day: no milk over the shadows */ float k=(1.-uNight)*(1.-uSunny); vec3 q=mix(vec3(dot(g,vec3(.2126,.7152,.0722))),g,1.22); q=clamp((q-.045)*1.06,0.,1.); q=mix(q,q*q*(3.-2.*q),.5); g=mix(g,q,k); } float v=1.-r2*.85; g*=mix(1.,v,.75); g=mix(g,vec3(dot(g,vec3(.33)))*vec3(.9,.18,.14),hurt*smoothstep(.1,.5,r2)*.9); float n=fract(sin(dot(gl_FragCoord.xy+fract(uTime)*91.,vec2(12.9898,78.233)))*43758.5453)-.5; g+=n*.022*(1.-l*.6); g*=bright; g*=1.-fade; if(abs(c.y)>.5-bars*.1) g=vec3(0.); gl_FragColor=vec4(g,1.); }`,
+      { tC: { value: null }, tH: { value: null }, tB: { value: null }, tA: { value: null }, tD: { value: null }, px: { value: new THREE.Vector2() }, hpx: { value: new THREE.Vector2() }, expo: { value: 1 }, uTime: U.uTime, uNight: U.uNight, uSunny: U.uSunny, uLevel, uBloom: { value: 0.16 }, hurt: { value: 0 }, fade: { value: 0 }, desat: { value: 0 }, focus: { value: 0 }, near: { value: 0.1 }, far: { value: 300 }, bars: { value: 0 }, bright: { value: 1 }, aa: { value: 0 } });
     this.resize();
   }
   get msaa() { return Math.min(this.q.msaa, this.drop.msaa); }
@@ -53,6 +54,16 @@ export class Renderer {
     U.uRefl.value = this.refl?.texture ?? null; U.uReflOn.value = this.refl ? 1 : 0; this.down = []; this.up = []; for (let i = 1; i <= 6; i++) { const a = Math.max(2, w >> i), b = Math.max(2, h >> i); this.down.push(new THREE.WebGLRenderTarget(a, b, o)); if (i < 6) this.up.push(new THREE.WebGLRenderTarget(a, b, o)); }
   }
   private pass(m: THREE.ShaderMaterial, t: THREE.WebGLRenderTarget | null) { this.quad.material = m; this.gl.setRenderTarget(t); this.gl.render(this.qs, this.qc); }
+  private mir: THREE.Mesh[] = []; private fr = new THREE.Frustum(); private fm = new THREE.Matrix4(); private fb = new THREE.Box3(); moving = new MovingSun();
+  /** once, when the scene is complete. Everything that stands still goes into the depth buffer first, so that the costly surface shaders run only for what is seen in the end; and the sheets of water that need the mirror picture are noted */
+  prepare(scene: THREE.Scene) {
+    const dm = new THREE.ShaderMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2, vertexShader: 'void main(){ vec4 mvPosition=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mvPosition; }', fragmentShader: 'void main(){ gl_FragColor=vec4(0.); }' }), add: THREE.Mesh[] = [];
+    for (const o of scene.children) if (o.name == 'moving') casts(o);
+    scene.traverse((o) => { const m = o as THREE.Mesh; if (!m.isMesh) return; if (o.parent == scene && /^(surf|small|ground|win|sign)\|/.test(m.name)) { const p = new THREE.Mesh(m.geometry, dm); p.matrixAutoUpdate = false; p.layers.set(3); p.renderOrder = -20; p.name = 'depth'; add.push(p); } else if ((m.material as THREE.ShaderMaterial).uniforms?.uReflOn === U.uReflOn) { m.geometry.computeBoundingBox(); this.mir.push(m); } });
+    if (add.length) scene.add(...add);
+  }
+  /** can anything in this view show the mirror picture: wet ground, or water? */
+  private shiny(cam: THREE.PerspectiveCamera) { if (U.uWet.value > 0.001) return true; this.fr.setFromProjectionMatrix(this.fm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); return this.mir.some((m) => m.visible && this.fr.intersectsBox(this.fb.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld))); }
   private mirror(scene: THREE.Scene, cam: THREE.PerspectiveCamera) {
     const v = this.vcam, e = cam.matrixWorld.elements; v.fov = cam.fov; v.aspect = cam.aspect; v.near = cam.near; v.far = cam.far; v.position.set(e[12], -e[13], e[14]); const f = new THREE.Vector3(-e[8], e[9], -e[10]), u = new THREE.Vector3(e[4], -e[5], e[6]); v.up.copy(u); v.lookAt(f.add(v.position)); v.updateMatrixWorld(); v.projectionMatrix.copy(cam.projectionMatrix);
     U.uReflM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(v.projectionMatrix).multiply(v.matrixWorldInverse);
@@ -60,8 +71,9 @@ export class Renderer {
     v.layers.set(0); this.gl.setRenderTarget(this.refl); this.gl.clear(); this.gl.render(scene, v);
   }
   render(scene: THREE.Scene, cam: THREE.PerspectiveCamera, dt: number, lumAt: number, dens: number) {
-    const g = this.gl; g.info.reset(); this.frame++; cam.layers.enable(1); cam.layers.enable(2); const target = (1.3 - 0.3 * U.uNight.value) * clamp(0.62 / (0.16 + lumAt * 0.9), 0.5, 2.1) * (1 - 0.26 * U.uSunny.value * (1 - U.uNight.value)); this.exposure = dt > 5 || this.snap ? target : damp(this.exposure, target, 1.1, dt); this.snap = false;
-    if (this.refl && cam.position.y > 0.05 && cam.position.y < 9 && !(this.drop.half && this.frame & 1)) { const L = uLevel.value; /* a reflection is too small and wet to show layers */ if (L > 1) uLevel.value = 1; this.onMirror?.(true); this.mirror(scene, cam); this.onMirror?.(false); uLevel.value = L; } U.uReflOn.value = this.refl && cam.position.y < 9 ? 1 : 0;
+    const g = this.gl; g.info.reset(); this.frame++; cam.layers.enable(1); cam.layers.enable(2); cam.layers.enable(3); const shiny = this.shiny(cam); const target = (1.3 - 0.3 * U.uNight.value) * clamp(0.62 / (0.16 + lumAt * 0.9), 0.5, at(4) ? 2.1 - 0.8 * (1 - U.uNight.value) : 2.1) * (1 - 0.26 * U.uSunny.value * (1 - U.uNight.value)); this.exposure = dt > 5 || this.snap ? target : damp(this.exposure, target, 1.1, dt); this.snap = false;
+    if (this.refl && shiny && cam.position.y > 0.05 && cam.position.y < 9 && !(this.drop.half && this.frame & 1)) { const L = uLevel.value; /* a reflection is too small and wet to show layers */ if (L > 1) uLevel.value = 1; this.onMirror?.(true); this.mirror(scene, cam); this.onMirror?.(false); uLevel.value = L; } U.uReflOn.value = this.refl && shiny && cam.position.y < 9 ? 1 : 0;
+    this.moving.draw(g, scene, cam, at(4) ? this.q.shadow : 0);
     anisotropy(g); g.setRenderTarget(this.main); g.clear(); g.render(scene, cam);
     const f = this.fogM.uniforms; f.tD.value = this.main.depthTexture; f.cam.value.setFromMatrixPosition(cam.matrixWorld); f.iVP.value.copy(cam.matrixWorld).multiply(cam.projectionMatrixInverse); f.px.value.set(1 / this.w, 1 / this.h); f.STEPS.value = this.q.fog; f.uAO.value = this.q.ao ? 1 : 0; f.fy.value = cam.projectionMatrix.elements[5]; f.uDens.value = dens; this.pass(this.fogM, this.half);
     let src: THREE.Texture = this.main.texture, sw = this.w, sh = this.h; const D = this.downM.uniforms; this.down.forEach((t, i) => { D.t.value = src; D.px.value.set(1 / sw, 1 / sh); D.first.value = i ? 0 : 1; this.pass(this.downM, t); src = t.texture; sw = t.width; sh = t.height; });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { casts } from '../rendering/Sun';
 import { RAPIER } from '../core/Physics';
 import { U } from '../rendering/Materials';
 import { clamp, damp, dampAngle, lerp, pick, rnd, wrap, rand } from '../core/util';
@@ -11,7 +12,7 @@ const LA: THREE.Vector3[] = [new V(-26, 0, 68.5), new V(-7, 0, 68.5)]; arc(LA, -
 const COL = [0x8d9196, 0x1c1e22, 0xd9d9d4, 0x26364f, 0x5d1f1d, 0x3b4a40];
 export class Vehicle {
   pos = new V(); yaw = 0; speed = 0; g: THREE.Group; wheels: THREE.Object3D[]; sp: Spec; len: number; h: number; body: any; ctl: any; mode: 'traffic' | 'parked' | 'driven' | 'loose' = 'parked'; lane: THREE.Vector3[]; seg = 0; steer = 0; hp = 100; roll = 0; pitch = 0; paint: THREE.MeshStandardMaterial; spin = 0; horn = 0; stopT = 0; want = rnd(7, 10); rpm = 0; id: number; flip = 0; smokeT = 0; private bob = rnd(0, 6); /** where the last tyre mark was left */ mark = new V(0, -99, 0); scared = 0; owned = false;
-  constructor(public gm: Game, public kind: string, color: number, id: number) { const m = buildVehicle(kind, color); this.g = m.g; this.wheels = m.wheels; this.paint = m.paint; this.sp = SPEC[kind]; this.len = this.sp.len; this.h = this.sp.h; this.id = id; gm.scene.add(this.g); const W = gm.phys.w; this.body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); const hh = Math.min(this.sp.h, 3) / 2 - 0.18; W.createCollider(RAPIER.ColliderDesc.cuboid(this.sp.w / 2 - 0.03, hh, this.sp.len / 2).setTranslation(0, 0.3 + hh, 0).setMass(this.sp.mass).setFriction(0.25).setCollisionGroups(gm.phys.groups(8, 1 | 2 | 4 | 8)), this.body); }
+  constructor(public gm: Game, public kind: string, color: number, id: number) { const m = buildVehicle(kind, color); this.g = m.g; this.wheels = m.wheels; this.paint = m.paint; this.sp = SPEC[kind]; this.len = this.sp.len; this.h = this.sp.h; this.id = id; gm.scene.add(casts(this.g)); const W = gm.phys.w; this.body = W.createRigidBody(RAPIER.RigidBodyDesc.kinematicPositionBased()); const hh = Math.min(this.sp.h, 3) / 2 - 0.18; W.createCollider(RAPIER.ColliderDesc.cuboid(this.sp.w / 2 - 0.03, hh, this.sp.len / 2).setTranslation(0, 0.3 + hh, 0).setMass(this.sp.mass).setFriction(0.25).setCollisionGroups(gm.phys.groups(8, 1 | 2 | 4 | 8)), this.body); }
   place(x, z, yaw, y = 0) { this.pos.set(x, y, z); this.yaw = yaw; this.sync(true); } private q = new THREE.Quaternion();
   sync(hard = false) { this.q.setFromAxisAngle(new V(0, 1, 0), this.yaw); if (hard) { this.body.setTranslation(this.pos, true); this.body.setRotation(this.q, true); } else { this.body.setNextKinematicTranslation(this.pos); this.body.setNextKinematicRotation(this.q); } this.g.position.copy(this.pos); this.g.rotation.set(this.pitch, this.yaw, this.roll, 'YXZ'); }
   /** hand the car to the ray-cast suspension model */

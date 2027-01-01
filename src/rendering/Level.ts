@@ -10,6 +10,10 @@ export const UPGRADES: { level: number; name: string }[] = [
   { level: 3, name: 'Photographs on every surface at their real size, with height, occlusion and roughness worked out of the picture, from three sides on curved things' },
   { level: 3, name: 'Cloth, leather, skin, blued steel, walnut, chrome and vinyl from close-up pictures at their real size' },
   { level: 3, name: 'The tropics: mildew, sun-bleached paint, water beading on cold metal and tile. 16 samples along slanted surfaces' },
+  { level: 4, name: 'People, vehicles and boats cast their true outline in the sun, on the ground, on walls and on each other' },
+  { level: 4, name: 'Trees with twigs of drawn leaves that stir in the breeze and let the sun shine through' },
+  { level: 4, name: 'Distant towers with bays, air conditioners, washing, corridors, curtain walls and roof tanks' },
+  { level: 4, name: 'Clearer days: less milk in the air, deeper shade, the eye no longer over-opens in the shade' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];

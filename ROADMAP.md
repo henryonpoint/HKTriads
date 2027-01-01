@@ -18,7 +18,8 @@
 - Fruit, fish balls and pots on the stalls are low in detail at LEVEL 0. Interiors are sparsely dressed.
 - Several crowd models repeat with different colours and proportions.
 
-- LEVEL 4 and 5 are empty. They are the place for the coming visual upgrades.
+- LEVEL 5 is empty. It is the place for the coming visual upgrades.
+- The shadow that trees throw is fixed at load, so it does not follow the breeze. Street lamps light people but throw no shadow of them.
 - At LEVEL 0 the advert on the side of the bus is squashed until it cannot be read. LEVEL 1 fixes it.
 
 **Play**
@@ -34,7 +35,7 @@
 
 ## Next
 
-1. Measure on real hardware and tune the presets. Fill LEVEL 4 and 5. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
+1. Measure on real hardware and tune the presets. Fill LEVEL 5. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.

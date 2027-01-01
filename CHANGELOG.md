@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0
+
+Realism and performance. LEVEL 4 is filled and is the new default.
+
+**Faster, at every LEVEL.** In the street, Harbour and Happy Valley a frame takes 14 to 44 % less time than in 0.3.3, measured without a GPU.
+
+- The mirror picture for wet ground is drawn only when something in view can show it.
+- Hidden surfaces are sorted out first, so only what you see is painted.
+- Materials no longer read pictures they do not use.
+
+**LEVEL 4**
+
+- People, cars, umbrellas and weapons throw real sun shadows, on walls and on each other too. Not on the Low preset.
+- Trees, palms and shrubs have full crowns of leaves that let light through and move in the breeze.
+- Distant towers have bays, air conditioners, washing, access corridors or glass fronts, and lift rooms and tanks on their roofs.
+- Overcast days have more contrast and less haze. Sunny backdrops are no longer bleached.
+- Dry cloth no longer shines in its folds.
+
+**Fixed, at every LEVEL**
+
+- Sunny places had shadows on the ground of things people had carried away long ago.
+- The fig growing out of the wall in Cheung Lok Street was drawn as the wrong tree.
+
 ## 0.3.3
 
 27 new surface pictures, made by the project owner from `docs/TEXTURE_PROMPTS.md`.

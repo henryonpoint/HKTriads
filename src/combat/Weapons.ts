@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { casts } from '../rendering/Sun';
 import { litMaterial } from '../rendering/Materials';
 import { fineGun, gunMats } from '../models/Guns';
 import { level, onLevel } from '../rendering/Level';
@@ -20,10 +21,10 @@ export function gunMesh(id: string): THREE.Group {
   else if (id == 'smg') p.push(box(0.04, 0.058, 0.26, 0, 0.07, 0.08, ST), cyl(0.013, 0.16, 0, 0.075, 0.28, DK), cyl(0.02, 0.05, 0, 0.075, 0.24, ST), box(0.028, 0.1, 0.042, 0, -0.01, 0, DK, 0.16), box(0.022, 0.19, 0.032, 0, -0.06, 0.1, BR), box(0.012, 0.02, 0.18, 0, 0.08, -0.13, ST), box(0.02, 0.09, 0.014, 0, 0.055, -0.22, DK), box(0.006, 0.022, 0.006, 0, 0.11, 0.19, DK));
   else if (id == 'shotgun') p.push(cyl(0.013, 0.56, 0, 0.08, 0.42, ST), cyl(0.012, 0.44, 0, 0.05, 0.38, DK), cyl(0.023, 0.17, 0, 0.05, 0.36, WD, 10), box(0.036, 0.062, 0.2, 0, 0.065, 0.06, ST), box(0.03, 0.05, 0.16, 0, 0.03, -0.08, WD, 0.3), box(0.034, 0.1, 0.24, 0, -0.005, -0.25, WD, 0.16), box(0.036, 0.12, 0.016, 0, -0.022, -0.372, DK, 0.1));
   else p.push(box(0.036, 0.055, 0.28, 0, 0.065, 0.06, ST), cyl(0.0095, 0.36, 0, 0.07, 0.48, DK), cyl(0.008, 0.2, 0, 0.096, 0.33, ST), box(0.04, 0.045, 0.19, 0, 0.065, 0.3, WD), box(0.03, 0.1, 0.04, 0, -0.01, -0.01, WD, 0.24), box(0.032, 0.085, 0.27, 0, 0.03, -0.22, WD, 0.1), box(0.026, 0.11, 0.05, 0, -0.015, 0.12, ST, -0.2), box(0.026, 0.09, 0.048, 0, -0.1, 0.155, ST, -0.5), box(0.005, 0.045, 0.006, 0, 0.1, 0.62, DK), box(0.02, 0.014, 0.1, 0, 0.1, 0.03, ST));
-  const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(p), mat()); g.add(m); if (slide.length) { const s = new THREE.Mesh(mergeGeometries(slide), mat()); s.name = 'slide'; g.add(s); } const mz = new THREE.Object3D(); mz.position.set(...GUNS[id].muzzle); mz.name = 'muzzle'; g.add(mz); const f = fineGun(id); g.add(f.g); if (f.slide) g.getObjectByName('slide').add(f.slide); showGuns(); return g; }
+  const g = new THREE.Group(), m = new THREE.Mesh(mergeGeometries(p), mat()); g.add(m); if (slide.length) { const s = new THREE.Mesh(mergeGeometries(slide), mat()); s.name = 'slide'; g.add(s); } const mz = new THREE.Object3D(); mz.position.set(...GUNS[id].muzzle); mz.name = 'muzzle'; g.add(mz); const f = fineGun(id); g.add(f.g); if (f.slide) g.getObjectByName('slide').add(f.slide); showGuns(); casts(g); return g; }
 /** LEVEL 0 shows the simple guns, LEVEL 1 and up the detailed ones */
 /** every gun once, both versions, for the loading screen to upload */
 export const warmGuns = () => { const g = new THREE.Group(); Object.keys(GUNS).forEach((id, i) => { const o = gunMesh(id); o.position.x = i * 0.4; g.add(o); }); mat().visible = true; for (const m of gunMats()) m.visible = true; return g; };
 export const showGuns = () => { const n = level() >= 1; mat().visible = !n; for (const m of gunMats()) m.visible = n; }; onLevel(showGuns);
 /** put an object into the right (or left) hand: object +z = fingers, +y = thumb side */
-export function grip(a: { bone(n: string): THREE.Bone }, o: THREE.Object3D, left = false, off = 0.075) { const b = a.bone(left ? 'handL' : 'handR'); const M4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)); o.quaternion.setFromRotationMatrix(M4); o.position.set(left ? 0.03 : -0.03, off, 0.012); b.add(o); }
+export function grip(a: { bone(n: string): THREE.Bone }, o: THREE.Object3D, left = false, off = 0.075) { const b = a.bone(left ? 'handL' : 'handR'); const M4 = new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)); o.quaternion.setFromRotationMatrix(M4); o.position.set(left ? 0.03 : -0.03, off, 0.012); b.add(casts(o)); }
