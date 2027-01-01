@@ -16,3 +16,6 @@ T.goto = function (m, sprint) { const P = G.player, p = P.pos, direct = (x, z) =
   if (p.y > 6.5 && p.z < -4 && m.z > -5) { if (Math.abs(p.x - 16) > 1.6 && p.z < -11) return T.steer({ __proto__: m.__proto__, x: 16, y: 7, z: -11 }, sprint); direct(16, -2); if (p.z > -9) T.tap('jump'); return; }
   if (m.y < 2 && p.y > 0.4 && p.z > 33) return p.x < 11.6 && p.y > 6 && p.z < 34.2 ? direct(11.4, 34.7) : direct(23, 34.6);
   if (m.y < 2 && p.y > 5) return T.steer(G.world.d.pois.roofDown, sprint); return T.steer(m, sprint); };
+
+// Nobody pushes at a corner for ever: after a second without progress, step back and around, alternating sides.
+{ const steer = T.steer, k = { n: 0, side: 1, left: 0, x: 0, z: 0 }; T.steer = function (p, sprint) { const P = G.player; if (k.left > 0) { k.left--; G.input.virtual = { x: k.side, y: -0.35 }; return; } if (++k.n >= 60) { if (Math.hypot(P.pos.x - k.x, P.pos.z - k.z) < 0.15) { k.left = 35; k.side *= -1; T.path = []; T.goal = null; } k.x = P.pos.x; k.z = P.pos.z; k.n = 0; } return steer.call(T, p, sprint); }; }
