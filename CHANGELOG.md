@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.6.1
+
+- The opening shot no longer overtakes the people in the street. It flew forward faster than they walk, so everybody with their back to you seemed to slide backwards. The camera now comes down like a crane.
+- Flicker: neon signs no longer blink in and out of the wet road (the mirror picture had lost its depth precision), the reflection no longer pops in when the camera comes down, walls that shared one place no longer fight for the same pixels (some 300 m² in the main street alone), and the film grain is finer and runs at 24 pictures a second.
+- On slower computers the sharpness no longer changes in the middle of a film shot, but waits for the next cut.
+- Folded arms are now really folded: both forearms lie across the chest and can be seen.
+- New test `opening`: nobody slides backwards, and the mirror in the road holds still.
+- People in the street no longer walk right up to the camera behind the title.
+
 ## 0.6.0
 
 The look of Hong Kong cinema, and vehicles that belong in it. All of it is made in code: no new pictures or models from outside.
