@@ -14,6 +14,7 @@ type XZ = [number, number];
 /** A part of Hong Kong that is loaded on its own. Every part is built inside the same box as Cheung Lok Street (x -28 to 57, z -80 to 80), so light, rain and path finding need no changes. What an area leaves out, it shares with the street. */
 export interface Area {
   id: string; name: [string, string]; build(b: Builder): District; backdrop(k: Backdrop): void; extra?(w: World): void;
+  /** sheet of signs, if not the usual one */ signs?: string;
   /** where you arrive: x, y, z and the way you face */ spawn: [number, number, number, number];
   /** walking network of the crowd */ walk: { pts: XZ[]; links: XZ[] };
   /** lanes of the traffic, which of them each car starts on and how far along, and the crossings that stop it */ lanes: () => THREE.Vector3[][]; stops: { x: number; z: number; axis: 'x' | 'z' }[]; road(p: THREE.Vector3): boolean;

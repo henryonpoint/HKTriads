@@ -3,7 +3,7 @@ import { CITY5 } from '../rendering/City';
 import { StreetDetail } from './StreetDetail';
 import { at, onLevel } from '../rendering/Level';
 import * as THREE from 'three';
-import { Builder } from './Builder';
+import { Builder, useSigns } from './Builder';
 import { buildDistrict, District } from './District';
 import { LightVolume } from '../rendering/LightVolume';
 import { U, surfaceMaterial, signMaterial, windowMaterial, loadSurfaceArrays, loadTex } from '../rendering/Materials';
@@ -16,7 +16,7 @@ export class World {
   /** the part of the city that is loaded; null is Cheung Lok Street */ area: Area | null = null; mats: Record<'surf' | 'small' | 'ground' | 'sign' | 'win', THREE.Material>;
   /** how much LEVEL 5 put where */ dressed: ReturnType<typeof dressing>; scene = new THREE.Scene(); b = new Builder(); detail: StreetDetail; vol = new LightVolume(); d: District; sky: THREE.Mesh; skyU: any; lampLight: THREE.Light[] = []; tex: Record<string, THREE.Texture> = {};
   async load(tex: number, step: (label: string, f: number) => void) {
-    let k = 0; const [, atlas, mask, puddle] = await Promise.all([loadSurfaceArrays(tex, () => step('Laying the streets', 0.02 + (k++ / 100) * 0.3)), loadTex('signs/atlas.webp', true, false), loadTex('tex/mask.webp'), loadTex('tex/puddle.webp')]); U.uMask.value = mask; U.uPuddle.value = puddle; for (const n of ['fx_puff', 'fx_rain-splash', 'fx_spark', 'fx_soft-dot', 'decal_crack', 'decal_stain', 'decal_manhole', 'decal_leak']) this.tex[n] = await loadTex(`tex/${n}.webp`, true, false);
+    useSigns(this.area?.signs); let k = 0; const [, atlas, mask, puddle] = await Promise.all([loadSurfaceArrays(tex, () => step('Laying the streets', 0.02 + (k++ / 100) * 0.3)), loadTex(`signs/atlas${this.area?.signs ? '_' + this.area.signs : ''}.webp`, true, false), loadTex('tex/mask.webp'), loadTex('tex/puddle.webp')]); U.uMask.value = mask; U.uPuddle.value = puddle; for (const n of ['fx_puff', 'fx_rain-splash', 'fx_spark', 'fx_soft-dot', 'decal_crack', 'decal_stain', 'decal_manhole', 'decal_leak']) this.tex[n] = await loadTex(`tex/${n}.webp`, true, false);
     step(`Raising ${this.area?.name[0] ?? 'Cheung Lok Street'}`, 0.34); await new Promise((r) => setTimeout(r)); this.d = this.area ? this.area.build(this.b) : buildDistrict(this.b); this.dressed = dressing(this.b, this.d, this.area);
     const sign = signMaterial(atlas); sign.vertexColors = true; (this as any).signMat = sign; (this as any).atlas = atlas; const mats = { surf: surfaceMaterial(), small: surfaceMaterial(), ground: surfaceMaterial(true), sign, win: windowMaterial() }; this.mats = mats; this.b.build(mats, this.scene); this.detail = new StreetDetail(); this.scene.add(this.detail.root); await this.detail.build(this.b.props, (f) => step('Dressing the stalls', 0.35 + f * 0.05));
     await this.vol.bake(this.b.lights, this.b.occ, [0.2, 0.245, 0.36], (f) => step('Lighting the signs', 0.4 + f * 0.25)); [U.uVolR.value, U.uVolG.value, U.uVolB.value] = this.vol.tex; U.uVolMin.value.copy(this.vol.min); U.uVolInv.value.set(1 / this.vol.size.x, 1 / this.vol.size.y, 1 / this.vol.size.z);

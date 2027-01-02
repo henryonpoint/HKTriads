@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import SIGNS from './signs.json';
+import SIGNS_B from './signs_b.json';
 import { at, onLevel } from '../rendering/Level';
 import { LAYER } from '../rendering/Materials';
 import type { StaticLight, Occluder } from '../rendering/LightVolume';
@@ -9,7 +10,7 @@ export interface Collider { c: [number, number, number]; h: [number, number, num
 export interface Prop { id: string; m: THREE.Matrix4; c: Tint; /** first LEVEL that shows it */ from?: number }
 interface Buf { pos: number[]; nor: number[]; uv: number[]; a: number[]; b: number[]; /** where this corner lies on its box face, for worn edges: along, up, width, height */ e: number[]; idx: number[]; /** quads that a modelled version replaces from LEVEL 1 on */ old: number[]; /** quads that only exist from LEVEL 5 on */ neu: number[] }
 export interface BoxOpt { lay?: string; tint?: Tint; wet?: number; skip?: string; kind?: 'surf' | 'small' | 'ground'; solid?: boolean | string; occ?: boolean; top?: string; cover?: boolean; uvw?: boolean; /** where along the picture this piece starts, metres: lets a bent wall carry one picture round */ u?: number; /** product on the packaging sheet, 0-63 */ cell?: number; /** slice of that product's label this quad shows */ cu?: [number, number] }
-const S: Record<string, number[]> = SIGNS as any; export const signSize = (id: string) => [S[id][4], S[id][5]];
+/** where each sign lies on the sheet that is loaded: Chungking Mansions and the underground have a sheet of their own */ let S: Record<string, number[]> = SIGNS as any; export const useSigns = (set?: string) => { S = (set == 'b' ? SIGNS_B : SIGNS) as any; }; export const sign = (id: string) => S[id]; export const signSize = (id: string) => [S[id][4], S[id][5]];
 /** posts, masts and poles are one piece of wood with the grain along it, not planks: boards would run round them like hoops */
 const round = (o: BoxOpt): BoxOpt => (o.lay == 'oldwood' ? { ...o, lay: 'bamboo' } : o);
 /** Accumulates static geometry into per-chunk merged meshes, and records colliders, light occluders and static lights on the way. */
