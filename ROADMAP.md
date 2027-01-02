@@ -14,7 +14,7 @@
 **Looks**
 - The leads and the three thugs are generated models. Larger fights reuse the same three faces. Their hair is solid rather than stranded, fingers are soft in close-up, and faces only blink, talk, smile and frown.
 - Everyone else is a parametric MakeHuman body, which shows next to the leads. They hold up at gameplay distance; in close-up, skin, hair and eyes fall short of a modern console game.
-- Vehicles are modelled in code. LEVEL 1 gives them real shapes; paint and materials are still simple next to scanned or artist-made cars.
+- Vehicles are modelled in code. LEVEL 1 gives them real shapes; LEVEL 5 adds creases, a clear coat and a new bus. They are still plainer than scanned or artist-made cars: no dents, no cabin detail up close, and reflections come from one fixed picture of the area.
 - Fruit, fish balls and pots on the stalls are low in detail at LEVEL 0. Interiors are sparsely dressed.
 - Several crowd models repeat with different colours and proportions.
 

@@ -5,7 +5,7 @@ Decal and particle textures (crack, stain, manhole, leak, puff, rain splash, spa
 Kit, Ah Man, Kwan, Auntie Ping, Sai Gau, Brother Shek and the Tung Luen thugs: original characters generated with Higgsfield from text descriptions.
 Other characters: MakeHuman and its community authors Margaret Toigo, Elvaerwyn, culturalibre, RehmanPolanski, aethelraed, mindfront and wdg, CC0. Base animation: Quaternius, CC0.
 Textures: ambientCG and Poly Haven, CC0. Sounds: Kenney, OpenGameArt and Freesound authors, CC0.
-Fonts: Noto Sans TC and Noto Serif TC, (c) The Noto Project Authors, SIL Open Font License 1.1.
+Fonts: Noto Sans TC and Noto Serif TC, (c) The Noto Project Authors, SIL Open Font License 1.1. Title lettering: Dela Gothic One, (c) The Dela Gothic Project Authors, SIL Open Font License 1.1.
 Code: three.js (MIT), Rapier (Apache 2.0).
 
 The full list with links is in CREDITS.md in the source repository.

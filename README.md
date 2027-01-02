@@ -57,7 +57,7 @@ Then open http://localhost:5173.
 | Q | Dodge | F | Enter or leave a vehicle |
 | E | Interact, talk, pick up | N | Horn |
 | 0–5 | LEVEL: visual upgrades, live | T | Time: clock, day, night |
-| Y | Weather: changes, dry, rain | | |
+| Y | Weather: changes, dry, rain | Z | Slow time |
 | Enter | Skip a scene | Esc | Pause |
 
 ## Build and deploy

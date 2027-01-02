@@ -88,6 +88,8 @@ The music is original and synthesised in the browser (`src/audio/Music.ts`).
 
 Noto Sans TC and Noto Serif TC, © The Noto Project Authors, [SIL Open Font License 1.1](https://openfontlicense.org), through `@fontsource`.
 
+Dela Gothic One, © The Dela Gothic Project Authors, SIL Open Font License 1.1, in the title, as outlines in `src/ui/logo.svg`.
+
 ## Code libraries
 
 three.js (MIT), meshoptimizer's simplifier, which comes with three.js (MIT), Rapier (`@dimforge/rapier3d-compat`, Apache 2.0). Build only: Vite (MIT), TypeScript (Apache 2.0).

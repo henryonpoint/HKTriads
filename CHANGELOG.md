@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0
+
+The look of Hong Kong cinema, and vehicles that belong in it. All of it is made in code: no new pictures or models from outside.
+
+**LEVEL 5**
+
+- **Vehicles:** the double-decker is new: cream band and roof, aluminium window frames with sliding top panes, rivets, engine louvres, stacked lamps, an emergency exit upstairs, adverts and a route display at the back. Taxi, car, van and minibus have creased sides, straighter bonnets, slimmer bumpers, gutters, hinges and visible door gaps. Paint has a clear coat and glass mirrors the street.
+- **Film look:** bottle green shadows, amber lamps, a red glow round bright lights, and grain; gentle by day, strong by night. Switch it off under *Film look (level 5)* in the settings.
+- **People:** skin, hair, eyes and folds of cloth are shaded more like the real thing, and baseball caps have a proper peak.
+
+It costs about 3 % more time per frame than LEVEL 5 in 0.5.0 with five vehicles in view, measured without a GPU and with the film look switched on.
+
+**At every LEVEL**
+
+- **Slow time:** press Z for about four and a half seconds of slow motion. It recovers in sixteen. At LEVEL 5 the crowd smears into steps of light round the one you follow.
+- **A new title:** HK香港 TRIAD in printed red block letters.
+
+**Fixed**
+
+- Raindrops on paint and glass no longer break up into flickering squares a few metres away (LEVEL 5).
+
 ## 0.5.0
 
 Realism by daylight. LEVEL 5 is filled and is the new default. Nothing here comes from new pictures or models from outside.

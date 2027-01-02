@@ -19,6 +19,9 @@ export const UPGRADES: { level: number; name: string }[] = [
   { level: 5, name: 'The city behind the streets: windows set into the wall, air conditioners, washing, balconies, shops at the foot, wooded hills' },
   { level: 5, name: 'Everybody in the street in clothes of their own, with glasses, hats and bags' },
   { level: 5, name: 'Things along the walls and on the squares: crates, gas bottles, trolleys, door shrines, planters, meters, notices, litter' },
+  { level: 5, name: 'Vehicles: a double-decker of the nineties, creased bodywork, framed windows, and lacquer and glass that mirror the street' },
+  { level: 5, name: 'Film look: bottle green shadows, amber lamps, a red glow round lights, grain; slow motion drawn in smeared steps' },
+  { level: 5, name: 'Skin, hair, eyes and the folds of cloth shaded for what they are; baseball caps with a proper peak' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];
