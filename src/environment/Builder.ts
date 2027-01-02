@@ -21,7 +21,7 @@ export class Builder {
   w(x: number, y: number, z: number) { return new THREE.Vector3(x, y, z).applyMatrix4(this.m); }
   private buf(k: Kind, p: THREE.Vector3): Buf { const key = `${k}|${p.x < -8 ? 0 : p.x < 9 ? 1 : p.x < 31 ? 2 : 3}|${Math.floor((p.z + 80) / 27)}`; let b = this.bufs.get(key); if (!b) this.bufs.set(key, (b = { pos: [], nor: [], uv: [], a: [], b: [], e: [], idx: [], old: [] })); return b; }
   quad(k: Kind, P: THREE.Vector3[], uv: number[], a: number[], lay = 0) {
-    const b = this.buf(k, P[0]), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])).normalize(), i = b.pos.length / 3; this.quads++;
+    const b = this.buf(k, P[0]), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])), i = b.pos.length / 3; this.quads++; if (n.lengthSq() < 1e-12) /* two corners in one place, as at the bow of a boat */ n.copy(P[2]).sub(P[1]).cross(P[3].clone().sub(P[1])); n.normalize();
     const W = this.edged ? Math.min(65535, Math.round(P[0].distanceTo(P[1]) * 500)) : 0, H = W && Math.min(65535, Math.round(P[0].distanceTo(P[3]) * 500)); b.e.push(0, 0, W, H, W, 0, W, H, W, H, W, H, 0, H, W, H); for (let j = 0; j < 4; j++) { b.pos.push(P[j].x, P[j].y, P[j].z); b.nor.push(n.x, n.y, n.z); b.uv.push(uv[j * 2], uv[j * 2 + 1]); b.a.push(...(a.length == 16 ? a.slice(j * 4, j * 4 + 4) : a)); b.b.push(lay); } (this.hide ? b.old : b.idx).push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
   private edged = false; private splits: { g: THREE.BufferGeometry; n: number }[] = []; /** simple props on or off */ show(fine: boolean) { for (const s of this.splits) s.g.setDrawRange(0, fine ? s.n : Infinity); }

@@ -17,7 +17,7 @@ export interface Area {
   /** where you arrive: x, y, z and the way you face */ spawn: [number, number, number, number];
   /** walking network of the crowd */ walk: { pts: XZ[]; links: XZ[] };
   /** lanes of the traffic, which of them each car starts on and how far along, and the crossings that stop it */ lanes: () => THREE.Vector3[][]; stops: { x: number; z: number; axis: 'x' | 'z' }[]; road(p: THREE.Vector3): boolean;
-  /** clear sky by day, 0-1 */ sunny: number; /** how little the walls have suffered, 0-1 */ care: number; /** up to four stretches of road for the tyre marks: x0, z0, x1, z1, runs along x?, two lane centres, half width */ roads: number[][];
+  /** clear sky by day, 0-1 */ sunny: number; /** LEVEL 5: 1 = paving laid in bays with dark bands */ pave?: number; /** how little the walls have suffered, 0-1 */ care: number; /** up to four stretches of road for the tyre marks: x0, z0, x1, z1, runs along x?, two lane centres, half width */ roads: number[][];
   /** does this walker have to wait for the lights before going on to (x, z)? */ wait(p: THREE.Vector3, x: number, z: number): boolean;
   ground(p: THREE.Vector3): number; where(p: THREE.Vector3): [string, string]; rooms: Record<string, [string, string]>; map: [number, number, number, number, string][]; police: XZ[]; release: [number, number, number, number];
   /** pictures behind the title: from, looking at, to, looking at, lens */ menu: [number[], number[], number[], number[], number][];

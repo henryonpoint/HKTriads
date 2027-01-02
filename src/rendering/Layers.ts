@@ -40,7 +40,7 @@ float hkTurn(vec3 n,vec3 p){ vec3 a=dFdx(n),b=dFdy(n),c=dFdx(p),d=dFdy(p); retur
 vec3 hkReliefC(vec3 n,vec3 p,float h){ /* for cloth. In a pinched fold the smooth normal leaves the real surface and the slope flips from pixel to pixel: no relief there, and none steeper than 40 degrees */ vec3 a=dFdx(p),b=dFdy(p); float s=dFdx(h),t=dFdy(h); vec3 r=cross(b,n),q=cross(n,a); float d=dot(a,r),e=abs(d)+1e-12,f=smoothstep(.25,.6,e/(length(cross(a,b))+1e-12)); vec3 g=sign(d)*f*(s*r+t*q); return normalize(n-g/max(e,length(g)*1.2)); }
 vec3 hkRelief(vec3 n,vec3 p,float h){ vec3 a=dFdx(p),b=dFdy(p); float s=dFdx(h),t=dFdy(h); vec3 r=cross(b,n),q=cross(n,a); float d=dot(a,r); return normalize(abs(d)*n-sign(d)*(s*r+t*q)); }
 `;
-export const LAYER_DECL = `uniform vec4 uLum[${layers.length}]; uniform sampler2D uTrack; uniform vec4 uTrackW; uniform vec2 uShift[${layers.length}]; uniform float uCare; uniform vec4 uRd[4],uLn[4]; varying vec4 vEd; float hkMet; float hkBump;\n`;
+export const LAYER_DECL = `uniform vec4 uLum[${layers.length}]; uniform sampler2D uTrack; uniform vec4 uTrackW; uniform vec2 uShift[${layers.length}]; uniform float uCare,uPave; uniform vec4 uRd[4],uLn[4]; varying vec4 vEd; float hkMet; float hkBump;\n`;
 /** runs instead of the single material. In: q, li, al (linear), nr, an, wq, up. Out: diffuseColor, hkRough, hkNs, hkPud, hkWetF, hkMet, hkBump */
 export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
 { vec4 st=uLum[li]; float kd=st.w, e=vTint.a, far=length(vViewPosition), near=1.-smoothstep(9.,26.,far); vec2 gx=dFdx(vU),gy=dFdy(vU);
@@ -54,6 +54,12 @@ export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
  vec3 t2=texture2D(uMask,wq*.47+.21).rgb, t9=texture2D(uMask,wq*.11).rgb, t40=texture2D(uMask,wq*.0237+.61).rgb, ts=texture2D(uMask,wq*vec2(.5,.13)+.37).rgb;
  float n2=(t2.b-.5)*7., n9=(t9.b-.5)*7., n40=(t40.b-.5)*7., nn=.5*n2+.62*n9+.5*n40;
  al*=clamp(1.+.07*n40+.05*n9+.03*n2,.6,1.4); al*=mix(vec3(1.03,1.,.95),vec3(.97,1.,1.03),clamp(.5+.3*n40,0.,1.));
+ float v5=step(4.5,uLevel); if(v5>.5){ /* LEVEL 5: nothing is one even colour. Hollows are darker than grains, no two slabs came out of the same kiln, and every wall has been painted more than once */
+  al*=mix(1.,.60+.72*h,kd<.5?0.:.8); al=max(mix(vec3(dot(al,vec3(.3,.59,.11))),al,1.18),0.);
+  float sl=li==1?.4:li==2?.6:li==16?.3:li==25?.1067:li==28?.1:0.; if(sl>0.){ vec2 id=floor(vU/sl+.002); float fd=1.-smoothstep(.2,.7,max(length(gx),length(gy))/sl); vec3 r=fract(sin(vec3(dot(id,vec2(127.1,311.7)),dot(id,vec2(269.5,183.3)),dot(id,vec2(419.2,371.9))))*43758.5453); float big=sl>.25?1.:.45; al*=mix(1.,.80+.38*r.x,fd*big); al*=mix(vec3(1.),mix(vec3(1.06,.98,.90),vec3(.94,1.,1.07),r.y),fd*big*.8); ro=clamp(ro+(r.z-.5)*.16*fd,.05,1.); hkNs.xy+=(r.xy-.5)*.05*fd;
+   if(sl>.25&&r.z>.965) al*=r.x>.5?1.3:.62; /* slabs that were replaced */
+   ${ground ? 'if(uPave>.5&&li==1){ vec2 m=mod(id,12.); float b=max(step(m.x,.5),step(m.y,.5)),c=step(5.5,m.x)*step(m.x,6.5)*step(5.5,m.y)*step(m.y,6.5); al=mix(al,al*vec3(.40,.42,.46),max(b,c)); al=mix(al,al*vec3(.80,.66,.60),(1.-b)*(1.-c)*step(.5,mod(floor(vU.x/4.8+.0004)+floor(vU.y/4.8+.0004),2.))*.75); }' : ''} }
+  else if(kd>.5&&kd<1.5&&e>.3){ vec2 cs=vec2(3.7,2.6),c0=wq+vec2(n40*.02,0.),ci=floor(c0/cs),cf=c0-ci*cs; vec3 r=fract(sin(vec3(dot(ci,vec2(127.1,311.7)),dot(ci,vec2(269.5,183.3)),dot(ci,vec2(419.2,371.9))))*43758.5453); if(r.x>.62+uCare*.2){ vec2 hs=vec2(.35+1.1*r.y,.25+.75*r.z),d2=abs(cf-cs*.5)-hs; float in_=1.-smoothstep(-.03,.03,max(d2.x,d2.y)+(t2.b-.5)*.10); al*=mix(1.,r.y>.5?1.16:.84,in_*.7*(1.-uCare*.6)); } } }
  ${prop ? 'float turn=hkTurn(vWN,vW), px=length(dFdx(vW))+length(dFdy(vW)); float rim=smoothstep(25.,120.,turn)*(1.-smoothstep(.02,.07,px)), nook=smoothstep(-15.,-70.,turn);'
     : 'float rim=0.,nook=0.; if(vEd.z>.02){ float d=min(min(vEd.x,vEd.z-vEd.x),min(vEd.y,vEd.w-vEd.y)); rim=1.-smoothstep(.0,.045+.03*t2.r,d); }'}
  float low=${ground ? '0.' : 'e*(1.-smoothstep(.1,1.5,vW.y-.15+n9*.12))'};
@@ -76,21 +82,21 @@ export const layered = (ground: boolean, prop: boolean) => /* glsl */ `
  else if(kd>4.5&&kd<5.5){ /* varnish or paint over wood, greyed outdoors */
   float w=nn*.6+rim*1.7+(h-.5)*.9-1.35; float p=smoothstep(0.,.12,w),gy=e*clamp(.45+.25*n9,0.,.8); vec3 raw=mix(vec3(.34,.22,.125),vec3(.235,.215,.19),gy)*(.65+.7*h); al=mix(al,raw,p*.9); ro=mix(ro,.85,p); al=mix(al,al*vec3(.78,.8,.84),gy*.5); al*=1.-.35*(1.-smoothstep(.02,.3,h)); hkBump-=.0008*p; }
  else if(kd>5.5){ /* cloth, plastic, rubber, card: bleached by the sun, scuffed at the edges */
-  float bl=e*clamp(.3+.3*n9+.2*n40,0.,1.)*(.35+.65*up); al=mix(al,mix(vec3(dot(al,vec3(.33))),vec3(.5),.15),bl*.3); al*=1.+.3*rim*t2.r; ro=clamp(ro+.12*rim,0.,1.); }
+  float bl=e*clamp(.3+.3*n9+.2*n40,0.,1.)*(.35+.65*up); al=mix(al,mix(vec3(dot(al,vec3(.33))),vec3(.5),.15),bl*.3*(1.-.8*v5)); al*=1.+.3*rim*t2.r; ro=clamp(ro+.12*rim,0.,1.); }
  else if(kd>1.5){ /* stone, brick, tile: chipped corners show fresh grain, pores hold dirt */
   float w=rim*1.5+n2*.35+n9*.3-1.25; float p=hkMeet(w,.35-h*.3,.12)*step(.01,rim); al=mix(al,al*1.35+.03,p); ro=mix(ro,.9,p); hkBump-=.006*p; al*=1.-.4*p*(1.-hkMeet(w,.55-h*.3,.2))*near; }
  /* ---- what lies on top. ht is its own height; it drowns the low parts of what is below first */
  vec2 hkGx=dFdx(${ground ? 'vW.xz' : 'wq'})/${f(layers[L('sand')].size)},hkGy=dFdy(${ground ? 'vW.xz' : 'wq'})/${f(layers[L('sand')].size)}; vec3 N=normalize(vWN); float flatness=smoothstep(.42,.77,N.y); float dry=1.-uWet*e;
  ${ground ? GROUND : /* glsl */ `
  { /* soot and rain streaks down the walls, thick in the pores */
-  float gr=(1.-up)*e*(smoothstep(.1,2.2,(ts.g-.2)*12.+n40*.5)*.75+low*.8+.12)+nook*.5+(1.-e)*.06; float c=hkMeet(gr,.28+h*.75,.42)*.82*(1.-uCare*.95); if(kd<.5) c*=.35; al=mix(al,mix(vec3(.052,.046,.038),al*.35,.35),c); ro=mix(ro,.9,c*.8); hkMet*=1.-c*.8; }
+  float gr=(1.-up)*e*(smoothstep(.1,2.2,(ts.g-.2)*12.+n40*.5)*.75+low*.8+.12+v5*(.10+.55*smoothstep(.9,2.4,(ts.b-.5)*7.+n9*.5)))+nook*.5+(1.-e)*.06; float c=hkMeet(gr,.28+h*.75,.42)*.82*(1.-uCare*.95); if(kd<.5) c*=.35; al=mix(al,mix(vec3(.052,.046,.038),al*.35,.35),c); ro=mix(ro,.9,c*.8); hkMet*=1.-c*.8; }
  { /* moss and algae: damp feet of walls, ledges high up, cracks first */
   float y=vW.y-.12, pl=step(5.,y)*up; float m=e*(1.-smoothstep(.0,.9,y))*.75+e*pl*.5+(n9*.16+n40*.26+n2*.08+(t2.r-.5)*.5)*(1.-.75*smoothstep(.6,2.2,y)*(1.-pl))-.66-step(5.5,kd)*.5-step(2.5,kd)*.25; float c=e*hkMeet(m,h*.55,.22); if(c>.001){ vec3 g=mix(vec3(.028,.033,.018),vec3(.072,.080,.042),clamp(t2.r*1.6-.3+n9*.1,0.,1.)); al*=1.-.4*smoothstep(.0,.4,c)*(1.-smoothstep(.4,.9,c)); if(pic>.5){ vec4 m3=${over('moss','wq*1.6')}; vec3 mm=m3.rgb*m3.rgb; g=mix(g*(.35+1.5*m3.a),mm*vec3(.62,.80,.42),.45); hkBump+=.005*c*m3.a; } al=mix(al,g,smoothstep(.25,.75,c)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.004*c*(.6+.8*t2.r); hkNs.xy*=1.-.6*c; } }
  { /* dust and silt: full on the flat, thin above 40 degrees, none on walls */
-  float am=flatness*(e>.3?.50:.20)+nook*.3*up+n2*.13+n9*.1+n40*.08-rim*.5-uCare*.34; float c=hkMeet(am,.30+h*.45,.16)*flatness; vec3 du=mix(vec3(.245,.22,.18),vec3(.085,.074,.058),uWet*e*.85); al*=1.-.35*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.8,c))*near; if(pic>.5&&c>.0005){ vec4 s3=textureGrad(uAlb,vec3(wq/${f(layers[L('sand')].size)},${L('sand')}.),hkGx,hkGy); du*=.45+1.1*s3.a; du=mix(du,du*s3.rgb*s3.rgb/max(dot(s3.rgb*s3.rgb,vec3(.33)),.02),.5); hkBump+=.002*c*s3.a; } al=mix(al,du*(.8+.45*t2.r),c*(e>.3?.9:.6)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.0022*c; hkNs.xy*=1.-.5*c; }
+  float am=flatness*(e>.3?.50:.20)+nook*.3*up+n2*.13+n9*.1+n40*.08-rim*.5-uCare*.34; float c=hkMeet(am,.30+h*.45,.16)*flatness; am-=.10*v5; c=mix(c,hkMeet(am,.30+h*.45,.16)*flatness,v5); vec3 du=mix(vec3(.245,.22,.18)*mix(1.,.6,v5),vec3(.085,.074,.058),uWet*e*.85); al*=1.-.35*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.8,c))*near; if(pic>.5&&c>.0005){ vec4 s3=textureGrad(uAlb,vec3(wq/${f(layers[L('sand')].size)},${L('sand')}.),hkGx,hkGy); du*=.45+1.1*s3.a; du=mix(du,du*s3.rgb*s3.rgb/max(dot(s3.rgb*s3.rgb,vec3(.33)),.02),.5); hkBump+=.002*c*s3.a; } al=mix(al,du*(.8+.45*t2.r),c*(e>.3?.9:.6)); ro=mix(ro,.95,c); hkMet*=1.-c; hkBump+=.0022*c; hkNs.xy*=1.-.5*c; }
  /* ---- LEVEL 3: the tropics. Mildew in black specks where walls stay damp, paint bleached by the sun, and in the heat of a wet night, water beading and running on cold metal and tile */
  if(pic>.5&&kd>.5){ float y=vW.y; float mi=e*(1.-up)*step(kd,2.5)*smoothstep(.35,1.5,n9*.8+n40*.6+low*.8+smoothstep(.3,1.2,(ts.g-.2)*12.)*.5); float sp=smoothstep(.62,.80,texture2D(uMask,wq*1.3).r+.25*(1.-h))*mi; al=mix(al,vec3(.022,.024,.02),sp*.75*(1.-uCare*.8)); ro=mix(ro,.95,sp);
-  float su=e*(1.-low)*smoothstep(-.4,.9,n40*.6+up)*step(kd,3.5)*step(.5,kd); al=mix(al,vec3(dot(al,vec3(.33)))*1.12+.01,su*.22);
+  float su=e*(1.-low)*smoothstep(-.4,.9,n40*.6+up)*step(kd,3.5)*step(.5,kd); al=mix(al,vec3(dot(al,vec3(.33)))*1.12+.01,su*.22*(1.-v5));
   float cold=e*(1.-up)*max(step(2.5,kd)*step(kd,4.5),step(24.5,vLay)*step(vLay,25.5)*.7)*max(uWet,.25*uNight)*near; if(cold>.02){ vec2 cq=wq*vec2(150.,110.); vec3 dz=texture2D(uMask,wq*vec2(9.,7.)).rgb; float be=smoothstep(.56,.66,dz.b); vec2 rn=vec2(floor(wq.x*46.),0.); float ru_=fract(sin(rn.x*127.1)*43758.5),tr=step(.86,ru_)*smoothstep(.45,.1,abs(fract(wq.x*46.)-.5))*smoothstep(.2,.9,fract(wq.y*.6+ru_*7.)); float wd=max(be*.7,tr)*cold; ro=mix(ro,.06,wd); hkBump+=.0012*wd; al*=1.-.18*wd; } }
 /* ---- water: soaks what is porous, films what is not */
  float wet=uWet*e; hkWetF=wet; float run=.35+.65*up+.25*smoothstep(.3,1.6,(ts.g-.2)*12.); al*=mix(1.,mix(.9,.55,smoothstep(.3,.8,ro)),wet*min(run,1.)); ro=mix(ro,mix(.34,.14,t9.r),wet*min(run,1.)*mix(.8,.55,smoothstep(.75,.95,ro)));`}
@@ -109,11 +115,15 @@ const GROUND = /* glsl */ `
  float press=tk.r;
  float pd=texture2D(uPuddle,vW.xz*.085).r*.62+texture2D(uMask,vW.xz*.031).r*.5; float hole=smoothstep(.1,.75,pd+.18);
  /* silt: in the gutters and where puddles stand and dry, pores first, off the wheel lanes */
- float am=e*(smoothstep(.46,.72,pd)*.30+gut*.52+.10)+(1.-e)*.05+n2*.035+(tf.b-.5)*.22+n9*.05+n40*.05-lane*.25-oil*.1-press*.8; float c=hkMeet(am,.34+h*.45,.42)*flatness; vec3 du=mix(vec3(.25,.22,.175),vec3(.088,.075,.056),uWet*e);
+ float am=e*(smoothstep(.46,.72,pd)*.30+gut*.52+.10)+(1.-e)*.05+n2*.035+(tf.b-.5)*.22+n9*.05+n40*.05-lane*.25-oil*.1-press*.8; am-=.075*v5; float c=hkMeet(am,.34+h*.45,.42)*flatness; vec3 du=mix(vec3(.25,.22,.175)*mix(vec3(1.),vec3(.58,.54,.50),v5),vec3(.088,.075,.056),uWet*e);
  al*=1.-.4*smoothstep(.02,.35,c)*(1.-smoothstep(.35,.85,c))*near; if(pic>.5&&c>.0005){ vec4 s3=textureGrad(uAlb,vec3(vW.xz/${f(layers[L('sand')].size)},${L('sand')}.),hkGx,hkGy); du*=.4+1.2*s3.a; du=mix(du,du*s3.rgb*s3.rgb/max(dot(s3.rgb*s3.rgb,vec3(.33)),.02),.5); hkBump+=.003*c*s3.a*near; } al=mix(al,du*(.72+.45*t2.r),c*.78); ro=mix(ro,.95,c); hkBump+=.0035*c+tk.g*.003; hkNs.xy*=1.-.55*c;
  { float m=e*(gut*.42+(1.-road)*.05)+n9*.10+n40*.22+n2*.05+(tf.b-.5)*.3-.50-lane-press*.5; float g=e*hkMeet(m,h*.6,.3); al=mix(al,mix(vec3(.030,.036,.016),vec3(.075,.088,.038),clamp(t2.r*1.6-.3,0.,1.)),smoothstep(.2,.9,g)*.85); ro=mix(ro,.95,g); hkBump+=.003*g; }
  /* a thin film of dust over everything dry; a sole lifts it */
- { float f=dry*(1.-press)*(1.-lane*.7)*hkMeet(.34+n9*.05,h*.8,.5)*.45*(1.-c); al=mix(al,vec3(.25,.225,.185),f*.5); ro=mix(ro,.95,f*.6); al*=1.-press*dry*.22; }
+ { float f=dry*(1.-press)*(1.-lane*.7)*hkMeet(.34+n9*.05,h*.8,.5)*.45*(1.-c)*(1.-.72*v5); al=mix(al,vec3(.25,.225,.185),f*.5); ro=mix(ro,.95,f*.6); al*=1.-press*dry*.22; }
+ if(v5>.5&&e>.3){ /* what a city drops: chewing gum trodden flat, spilled drinks, drips of oil, tracks of dirty water */
+  vec2 gc=vW.xz*2.1,gi=floor(gc),gf=gc-gi-.5; vec3 r=fract(sin(vec3(dot(gi,vec2(127.1,311.7)),dot(gi,vec2(269.5,183.3)),dot(gi,vec2(419.2,371.9))))*43758.5453); float gd=length(gf-(r.xy-.5)*.7)+(tf.b-.5)*.05,gr_=.03+.05*r.z; float gum=(1.-smoothstep(gr_*.75,gr_,gd))*step(.45,r.z)*(1.-road)*near; al=mix(al,r.x>.3?vec3(.045,.042,.040):vec3(.30,.29,.26),gum*.75); ro=mix(ro,.6,gum);
+  vec2 sc=vW.xz*.42+3.7,si=floor(sc),sf=sc-si-.5; vec3 q=fract(sin(vec3(dot(si,vec2(157.1,211.7)),dot(si,vec2(69.5,283.3)),dot(si,vec2(319.2,171.9))))*43758.5453); float sd=length((sf-(q.xy-.5)*.5)*vec2(1.,.7+.8*q.z))+(t2.b-.5)*.9+(tf.b-.5)*.25; float st_=(1.-smoothstep(.10+.16*q.z,.16+.20*q.z,sd))*step(.42,q.x); float ring=smoothstep(.05,.15,sd)*st_; al*=1.-(.30+.22*ring)*st_; ro-=.10*st_*q.y;
+  float wl=smoothstep(.5,1.6,n9*.7+n40*.5+n2*.25); al*=1.-.26*wl; }
  float wet=uWet*e; hkWetF=wet; /* it dries from the high grains down, and the hollows keep their water longest */
  float dr=(1.-uWet); hkPud=smoothstep(.56,.66,pd-(h-.5)*.05-dr*.55-c*.03-press*.05)*step(.001,wet)*step(.05,e); float damp=e*smoothstep(.0,.25,uWet-.02)*clamp(hole+(.5-h)*.35-dr*1.3,0.,1.)*(1.-.35*press); damp=max(damp,hkPud);
  al*=mix(1.,.5,damp); ro=mix(ro,mix(.34,.16,t9.r)+.22*c,damp); al*=mix(1.,.72,hkPud); ro=mix(ro,.035,hkPud); hkNs.xy*=1.-hkPud; hkBump*=1.-hkPud; hkWetF=max(damp,hkPud);

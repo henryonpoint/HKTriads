@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { U } from './Materials';
+import { at } from './Level';
 const R = 24, DEEP = 60;
 /** Sunshine for the parts of the city that have a clear sky. The sun keeps one place, so its shadow picture of everything that stands still is drawn once at load and only read afterwards. */
 export class Sun {
@@ -15,7 +16,9 @@ export class Sun {
     U.uSunMap.value = d; U.uSunM.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(c.projectionMatrix).multiply(c.matrixWorldInverse); U.uSunD.value.copy(this.dir);
   }
   /** `day` 0-1, `clear` 0-1. The lower the day, the redder the sun */
-  set(day: number, clear: number) { const k = day * clear, low = 1 - day; U.uSunny.value = clear; U.uSunC.value.set(4.3, 3.95 - 1.3 * low, 3.3 - 2.2 * low).multiplyScalar(k * (1 - 0.35 * low)); U.uSky.value.set(1 - 0.5 * k, 1 - 0.38 * k, 1 - 0.2 * k); }
+  set(day: number, clear: number) { const k = day * clear, low = 1 - day; U.uSunny.value = clear; U.uSunC.value.set(4.3, 3.95 - 1.3 * low, 3.3 - 2.2 * low).multiplyScalar(k * (1 - 0.35 * low)); U.uSky.value.set(1 - 0.5 * k, 1 - 0.38 * k, 1 - 0.2 * k); U.uBounce.value.set(0, 0, 0);
+    if (at(5)) { /* real sunshine is five times as strong as the sky, and the sunlit ground throws a warm share of it back up into the shade */ U.uSunC.value.multiplyScalar(1.3); U.uSky.value.set(1 - 0.72 * k, 1 - 0.64 * k, 1 - 0.5 * k); U.uBounce.value.copy(U.uSunC.value).multiply(this.warm); } }
+  private warm = new THREE.Vector3(0.1, 0.082, 0.06);
 }
 /** LEVEL 4: people, vehicles and trams cast their real outline. Whatever moves (layer 4) is drawn from the sun once per frame, for a square round the camera */
 export class MovingSun {
