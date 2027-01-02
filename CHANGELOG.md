@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.7.0
+
+Fighting, from the ground up, and a first scene with some mouth on it.
+
+**Fighting**
+
+- Kit answers at once: the first blow lands 0.15 s after the button, and the next one follows as soon as the last has landed. Five different runs of blows instead of one, each ending with the one that puts a man down.
+- He closes the gap himself: a man 3.6 m away is reached and hit in about a third of a second.
+- The guard comes up out of the start or the end of a blow. A thug's guard gives way when it has taken enough, and the thugs block less often.
+- A red glint shows where a blow will come from. Raise the guard at that moment and Kit counters.
+- Blows weigh more: longer stops, a kick of the lens, a deeper thud, blood from the mouth, and slow motion for heavy hits late in a long run. A counter in red shows the run.
+- **Things to swing:** water pipe, beer bottle, stool leg and chopper. Pick them up with [E]. They wear out, and the bottle breaks. Some thugs bring their own, and drop it.
+- Thugs take turns faster, come closer, and talk.
+- The camera stays nearer, leans towards the men who matter, turns to the one being hit if the mouse is left alone, and no longer waits behind a post. No car prompts in the middle of a fight.
+
+**Story**
+
+- Chapter cards, a name card for Sai Gau, and a new conversation in Fuk Wing Lane about what is not in a pineapple bun.
+
+**Tests**
+
+- New part `fight hands`: reaction time, runs of blows, reach, breaking a guard, and all four weapons. The suite now runs as many browsers as the memory allows.
+
 ## 0.6.1
 
 - The opening shot no longer overtakes the people in the street. It flew forward faster than they walk, so everybody with their back to you seemed to slide backwards. The camera now comes down like a crane.

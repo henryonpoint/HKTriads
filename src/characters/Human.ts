@@ -8,7 +8,7 @@ export interface Hurt { dmg: number; dir: THREE.Vector3; kind: 'fist' | 'gun' | 
 let UID = 1; const UP = new THREE.Vector3(0, 1, 0), HIP = new THREE.Vector3(), DIR = new THREE.Vector3();
 /** Anything with a body: shared health, knock-back, knock-down, death and ray hit-tests. */
 export class Human {
-  uid = UID++; pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0; hp = 100; max = 100; dead = false; downT = 0; stun = 0; crouching = false; side: 'kit' | 'civ' | 'rival' | 'triad' | 'police' = 'civ'; blocking = false; lastHit = 0; name = ''; onHurt: (h: Hurt) => void; onDeath: () => void; ko = false; /** in somebody's grip */ held: Human | null = null;
+  uid = UID++; pos = new THREE.Vector3(); vel = new THREE.Vector3(); yaw = 0; hp = 100; max = 100; dead = false; downT = 0; stun = 0; crouching = false; side: 'kit' | 'civ' | 'rival' | 'triad' | 'police' = 'civ'; blocking = false; /** how much a raised guard has already taken */ guard = 0; lastHit = 0; name = ''; onHurt: (h: Hurt) => void; onDeath: () => void; ko = false; /** in somebody's grip */ held: Human | null = null;
   constructor(public g: Game, public a: Actor) { g.scene.add(casts(a.root)); a.onStep = (side) => this.step(side); }
   get fwd() { return new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)); }
   eye(o = new THREE.Vector3()) { return o.set(this.pos.x, this.pos.y + (this.crouching ? 0.95 : 1.52) * this.a.s, this.pos.z); }
