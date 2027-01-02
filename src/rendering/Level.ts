@@ -14,6 +14,11 @@ export const UPGRADES: { level: number; name: string }[] = [
   { level: 4, name: 'Trees with twigs of drawn leaves that stir in the breeze and let the sun shine through' },
   { level: 4, name: 'Distant towers with bays, air conditioners, washing, corridors, curtain walls and roof tanks' },
   { level: 4, name: 'Clearer days: less milk in the air, deeper shade, the eye no longer over-opens in the shade' },
+  { level: 5, name: 'Daylight with real contrast: a strong sun, blue sky light in the shade, warm light back from the ground, clean air and lit clouds' },
+  { level: 5, name: 'Paving slab by slab, poured concrete in bays, repainted walls, stains and damp where water runs' },
+  { level: 5, name: 'The city behind the streets: windows set into the wall, air conditioners, washing, balconies, shops at the foot, wooded hills' },
+  { level: 5, name: 'Everybody in the street in clothes of their own, with glasses, hats and bags' },
+  { level: 5, name: 'Things along the walls and on the squares: crates, gas bottles, trolleys, door shrines, planters, meters, notices, litter' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];

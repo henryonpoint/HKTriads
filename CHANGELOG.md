@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0
+
+Realism by daylight. LEVEL 5 is filled and is the new default. Nothing here comes from new pictures or models from outside.
+
+**LEVEL 5**
+
+- **Daylight:** a strong sun against blue light from the sky, warm light thrown back by the ground, clean air, deeper colours and lit, heaped clouds. On dry days the sun now also reaches Cheung Lok Street.
+- **Ground and walls:** paving varies slab by slab, concrete is poured in bays, walls have repainted patches, stains and damp. The waterfront is paved in bays with dark bands, and the museum is clad in slabs.
+- **The city behind the streets:** windows sit in the wall and show their depth, with air conditioners, washing, balconies, drains and shops at the foot. Distant hills are wooded.
+- **People:** passers-by wear stripes, checks, flowers, pinstripes, two-tone jackets and prints, in many colours and skin tones. Some have glasses, caps, straw hats or backpacks.
+- **Things lying about:** crates, cartons, gas bottles, trolleys, mops, barrels, tyres, door shrines, planters, electricity meters, pipes, notices, leaves and paper. They never stand on a walking route or in a doorway.
+
+It costs up to 11 % more time per frame than LEVEL 4, measured without a GPU, and about 130 more draw calls on Cheung Lok Street. Press 4 to go back.
+
+**Fixed, at every LEVEL**
+
+- The white gap under the closed shutters in Cheung Lok Street is gone.
+- Police no longer fail to turn up when every way in is in view or far off.
+- Traffic that blocks itself at a junction sorts itself out again.
+- Broken surfaces on the boats, such as a black patch on the ferry, are gone.
+
 ## 0.4.0
 
 Realism and performance. LEVEL 4 is filled and is the new default.

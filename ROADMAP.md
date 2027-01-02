@@ -18,7 +18,7 @@
 - Fruit, fish balls and pots on the stalls are low in detail at LEVEL 0. Interiors are sparsely dressed.
 - Several crowd models repeat with different colours and proportions.
 
-- LEVEL 5 is empty. It is the place for the coming visual upgrades.
+- At LEVEL 5 the clutter is placed by rule, not by an artist, and the clothes are drawn on bodies of eleven shapes: no loose skirts, open jackets or creases that follow the movement.
 - The shadow that trees throw is fixed at load, so it does not follow the breeze. Street lamps light people but throw no shadow of them.
 - At LEVEL 0 the advert on the side of the bus is squashed until it cannot be read. LEVEL 1 fixes it.
 
@@ -26,7 +26,7 @@
 - Dialogue is subtitled, with no recorded voices. The crowd murmur is generic, not Cantonese.
 - Police are plain-clothes CID only. No uniformed officers or patrol cars.
 - Fights are posed by hand and by physics, without motion capture, and have no finishers that use the surroundings. People who are shot still fall with one recorded animation. Cars have no opening doors.
-- There is day, night and weather, but no sunrise or sunset. Direct sun exists everywhere except on Cheung Lok Street; the street is overcast by day. The street life does not follow the clock.
+- There is day, night and weather, but no sunrise or sunset. Cheung Lok Street has direct sun only at LEVEL 5; below that it is overcast by day. The street life does not follow the clock.
 - Streaming is not built. Each part of the city loads on its own, with a page load between them.
 
 **Not verified**
@@ -35,7 +35,7 @@
 
 ## Next
 
-1. Measure on real hardware and tune the presets. Fill LEVEL 5. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
+1. Measure on real hardware and tune the presets. Still simple at LEVEL 1: window cages, awnings, shop shelves and the buildings themselves.
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.

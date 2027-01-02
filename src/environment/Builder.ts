@@ -24,7 +24,7 @@ export class Builder {
     const b = this.buf(k, P[0]), n = P[1].clone().sub(P[0]).cross(P[3].clone().sub(P[0])), i = b.pos.length / 3; this.quads++; if (n.lengthSq() < 1e-12) /* two corners in one place, as at the bow of a boat */ n.copy(P[2]).sub(P[1]).cross(P[3].clone().sub(P[1])); n.normalize();
     const W = this.edged ? Math.min(65535, Math.round(P[0].distanceTo(P[1]) * 500)) : 0, H = W && Math.min(65535, Math.round(P[0].distanceTo(P[3]) * 500)); b.e.push(0, 0, W, H, W, 0, W, H, W, H, W, H, 0, H, W, H); for (let j = 0; j < 4; j++) { b.pos.push(P[j].x, P[j].y, P[j].z); b.nor.push(n.x, n.y, n.z); b.uv.push(uv[j * 2], uv[j * 2 + 1]); b.a.push(...(a.length == 16 ? a.slice(j * 4, j * 4 + 4) : a)); b.b.push(lay); } (this.hide ? b.old : this.add ? b.neu : b.idx).push(i, i + 1, i + 2, i, i + 2, i + 3);
   }
-  private edged = false; private splits: { g: THREE.BufferGeometry; old: number; idx: number; neu: number }[] = []; /** simple props on or off; what LEVEL 5 adds comes last in the index */ show(fine: boolean) { const more = fine && at(5); for (const s of this.splits) s.g.setDrawRange(fine ? s.old : 0, s.idx + (fine ? 0 : s.old) + (more ? s.neu : 0)); }
+  private edged = false; private splits: { g: THREE.BufferGeometry; old: number; idx: number; neu: number }[] = []; /** simple props on or off; what LEVEL 5 adds comes last in the index */ show(fine: boolean, more = fine && at(5)) { for (const s of this.splits) s.g.setDrawRange(fine ? s.old : 0, s.idx + (fine ? 0 : s.old) + (more ? s.neu : 0)); }
   props: Prop[] = []; private hide = 0; /** draws for LEVEL 0 only */
   old(f: () => void) { this.hide++; f(); this.hide--; }
   private add = 0; /** draws from LEVEL 5 on */ fresh(f: () => void) { this.add++; f(); this.add--; }
