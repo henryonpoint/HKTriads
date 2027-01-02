@@ -1,3 +1,4 @@
+import { at, onLevel } from '../rendering/Level';
 import R from '@dimforge/rapier3d-compat';
 import { rand } from '../core/util';
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ export class Physics {
   w: R.World; mats = new Map<number, string>(); ray = new R.Ray({ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }); debris: { b: R.RigidBody; m: THREE.Object3D; life: number }[] = [];
   static async init() { await R.init(); return new Physics(); }
   constructor() { this.w = new R.World({ x: 0, y: -18, z: 0 }); }
-  addStatic(cols: Collider[]) { for (const c of cols) { if (c.ghost) continue; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(c.rx ?? 0, c.yaw, c.rz ?? 0, 'YXZ')); const d = R.ColliderDesc.cuboid(Math.max(0.01, c.h[0]), Math.max(0.01, c.h[1]), Math.max(0.01, c.h[2])).setTranslation(...c.c).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setFriction(0.9).setCollisionGroups(grp(G_STATIC, 0xffff)); this.mats.set(this.w.createCollider(d).handle, c.mat); } this.w.step(); }
+  addStatic(cols: Collider[]) { for (const c of cols) { if (c.ghost) continue; const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(c.rx ?? 0, c.yaw, c.rz ?? 0, 'YXZ')); const d = R.ColliderDesc.cuboid(Math.max(0.01, c.h[0]), Math.max(0.01, c.h[1]), Math.max(0.01, c.h[2])).setTranslation(...c.c).setRotation({ x: q.x, y: q.y, z: q.z, w: q.w }).setFriction(0.9).setCollisionGroups(grp(G_STATIC, 0xffff)); const o = this.w.createCollider(d); this.mats.set(o.handle, c.mat); if (c.from) { const on = () => o.setEnabled(at(c.from)); onLevel(on); on(); } } this.w.step(); }
   capsule(r: number, h: number) { const b = this.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()), c = this.w.createCollider(R.ColliderDesc.capsule(h / 2 - r, r).setCollisionGroups(grp(G_PLAYER, G_STATIC | G_DYN | G_CAR)), b); return { b, c }; }
   kcc() { const k = this.w.createCharacterController(0.02); k.enableAutostep(0.38, 0.12, false); k.enableSnapToGround(0.35); k.setMaxSlopeClimbAngle(0.9); k.setApplyImpulsesToDynamicBodies(true); k.setCharacterMass(70); return k; }
   groups = grp; private v(a: THREE.Vector3, o: any) { o.x = a.x; o.y = a.y; o.z = a.z; }
