@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.9.1
+
+How people move, and cars that stood in the road instead of on it. At every LEVEL.
+
+- **Walking and running are rebuilt.** The old steps were bent into shape by eye. The new ones follow the average hip, knee and foot angles published in gait studies, for an easy walk, a brisk walk, a jog and a sprint. Feet stay where they land, knees give, and hips, shoulders and arms follow. A second layer that twisted the body on top of that is gone.
+- **Kit sets off at a walk** and falls into a jog when he has some way to go. Before, he always jogged outdoors.
+- **Not everybody walks alike.** Women, older people and heavy men have their own walk.
+- **Crouching:** a proper low walk, a hand resting when he kneels, and no more arms straight up or out in front.
+- **Jumping:** a running jump carries the stride on, and a standing one no longer holds the arms out like wings.
+- **Mahjong players** who hear shots get down behind their chairs. They used to lie face down on the table.
+- **Cars no longer sink.** The springs of heavier cars were capped too low to carry them, so a car you drove sank 25 to 30 cm into the road.
+
 ## 0.9.0
 
 Six upgrades to how the picture is made, all at LEVEL 5. LEVELs 0 to 4 look as they did.

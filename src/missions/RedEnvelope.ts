@@ -6,7 +6,7 @@ export const CHECKPOINTS = ['start', 'street', 'recovered', 'parlour', 'shootout
 /** Mission 1. Each block is a checkpoint; entering at a later one rebuilds the state it needs. */
 export async function redEnvelope(M: Director, from: string) {
   const g = M.g, P = g.player, C = M.cast, poi = g.world.d.pois, S = g.save, i0 = CHECKPOINTS.indexOf(from), skip = (c: string) => i0 > CHECKPOINTS.indexOf(c); M.title = 'The Red Envelope 紅封包'; M.noCars = true; g.police.enabled = false; const music = (x: number) => (g.audio.music.target = x); music(0.1);
-  C.ping.at([-15.7, 0.15, 26.4], HP, 'cook1'); C.shek.at([10.6, 0.15, -41.6], -HP, 'fold'); C.kwan.at([19.9, 0.15, -40], -HP, 'stand'); C.kwan.speed = 1.2;
+  C.ping.at([-16.98, 0.15, 26.4], HP, 'cook1'); C.shek.at([10.6, 0.15, -41.6], -HP, 'fold'); C.kwan.at([19.9, 0.15, -40], -HP, 'stand'); C.kwan.speed = 1.2;
   // ------------------------------------------------ opening
   if (!skip('start')) {
     g.rain = g.rainT = 0.8; M.scene(true); M.skippable = true; g.ui.skip(true); P.teleport(-7.5, 0.15, 30.3, HP); P.st = 'scene'; P.a.setPose('fold'); C.man.at([-7.2, 0.15, 17], 0); /* a crane that only comes down: flying down the street overtakes the walkers, and then they seem to slide backwards */ M.cut([1.9, 12.5, 43.6], [-4, 4.2, 20], 46, [1.4, 3.6, 43.8], [-6.4, 1.9, 29], 8, 38); g.ui.chapter('Chapter One 第一回', 'The Boy Who Carried Noodles', '捧麵嘅細路'); g.audio.sfx('boom', null, 0.6, 0.6); await M.wait(3.2); g.ui.chapter('', '', '', false); g.ui.titleCard('Cheung Lok Street', '九龍　晚上八時', 5200); await M.fade(0, 2.4); await M.wait(5.4);
