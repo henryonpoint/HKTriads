@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.9.0
+
+Six upgrades to how the picture is made, all at LEVEL 5. LEVELs 0 to 4 look as they did.
+
+- **Textures:** joints, bricks and holes now have depth you can look into, worked out from the height that was already in the pictures. Fine relief far away makes a surface duller instead of glittering, and hollows no longer shine.
+- **Light from pictures (HDR):** until now one picture, taken once in the middle of the map, was mirrored everywhere, so a room in Chungking Mansions reflected Nathan Road. Now the game photographs the place you are in, in full range, one side per frame, and fades it in. The reflection is fitted to the walls of the room. The pictures are taken inside the game, not downloaded.
+- **Shade in corners (ambient occlusion):** measured by the horizon round every spot. Chairs, kerbs and crates stand on the ground, and the black smears along walls are gone.
+- **Light in the air:** sunbeams between buildings, cones of light under lamps and in front of cars at night, brighter air when you look towards a lamp, and haze that drifts.
+- **Depth of field:** a proper lens with blur in front of and behind the focus, oval lights, and focus that moves from one face to the next. New: the background softens while you aim.
+- **Colour grading:** seven looks in place of one for the whole city: rain street, tube-lit rooms, kitchens, club, guesthouse, roof, day. They fade as you walk from place to place, and skin keeps its own colour. The red club has shape in it again, and the yellow cast indoors is gone. Graphics > Film look switches it off.
+- On the Low preset only the textures, the light in the air and the grading are on.
+
+Costs: about a quarter more time per frame at LEVEL 5 on a computer without a graphics card. Not measured on a real one.
+
 ## 0.8.0
 
 Chungking Mansions, and a fight all the way up it.

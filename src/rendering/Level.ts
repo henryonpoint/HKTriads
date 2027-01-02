@@ -22,6 +22,12 @@ export const UPGRADES: { level: number; name: string }[] = [
   { level: 5, name: 'Vehicles: a double-decker of the nineties, creased bodywork, framed windows, and lacquer and glass that mirror the street' },
   { level: 5, name: 'Film look: bottle green shadows, amber lamps, a red glow round lights, grain; slow motion drawn in smeared steps' },
   { level: 5, name: 'Skin, hair, eyes and the folds of cloth shaded for what they are; baseball caps with a proper peak' },
+  { level: 5, name: 'Relief you can look into: joints, bricks and holes in tiles have depth, and far surfaces no longer glitter' },
+  { level: 5, name: 'Light from pictures: each place is photographed in full range where you stand, and shiny things mirror that room' },
+  { level: 5, name: 'Shade where things meet, measured by the horizon round every spot and tinted by the walls' },
+  { level: 5, name: 'Light in the air: sunbeams between buildings, cones under lamps and headlamps, drifting haze' },
+  { level: 5, name: 'A film lens: backgrounds fall out of focus in close scenes and while aiming, with oval lights' },
+  { level: 5, name: 'Colour grading by place: street, tube-lit rooms, kitchens, guesthouse, club, roof and daylight each have a look' },
 ];
 export const uLevel = { value: 0 };
 const heard: ((n: number) => void)[] = [];

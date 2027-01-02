@@ -91,6 +91,7 @@ Plays a recorded run (a sprint, pistol shots, one kill) in a headless browser, f
 |---|---|---|
 | Draw calls, one dry street frame, LEVEL 4 (0.3.3: 487 to 557 on High) | 348 to 367 | 394 to 411 |
 | The same at LEVEL 5, one sunny view | not measured | 514 |
+| Time per frame at LEVEL 5 against 0.8.0, one wet street view at night | not measured | 24 % more |
 | Triangles, the same frames | 1.4 to 1.8 M | 1.5 to 1.9 M |
 | Time per frame against 0.3.3, twelve views in three places | not measured | 14 to 44 % less |
 | Game logic per frame, median / 95th percentile | 0.9 / 4.9 ms | 1.0 / 5.5 ms |

@@ -6,6 +6,8 @@ import { CLOSE, DET, LAYER_DECL, LAYER_FN, NOISE3, TRI, shifts, PAINTED, TRIM, W
 export const LAYER: Record<string, number> = Object.fromEntries(layers.map((l, i) => [l.name, i]));
 export const MAXACT = 14, MAXCAR = 8;
 const blank3 = new THREE.Data3DTexture(new Uint16Array(4), 1, 1, 1); blank3.type = THREE.HalfFloatType; blank3.needsUpdate = true;
+/** LEVEL 5: how deep the joints and holes of a surface are, in metres */
+const DEEP: Record<string, number> = { asphalt: 0.006, pavement: 0.008, slate: 0.01, brick: 0.016, mosaic: 0.004, terracotta: 0.008, facadetile: 0.006, glaze: 0.004, penny: 0.003, corrugated: 0.014, shutter: 0.012, oldwood: 0.008, parquet: 0.002, gravel: 0.022, rock: 0.045, sand: 0.012, moss: 0.02, grass: 0.035, quay: 0.014, bamboo: 0.02, peeling: 0.003, streaked: 0.004, concrete: 0.004, rust: 0.004, diamond: 0.003 };
 /** uniforms shared by every material in the game */
 export const U = {
   uVolR: { value: blank3 as THREE.Data3DTexture }, uVolG: { value: blank3 as THREE.Data3DTexture }, uVolB: { value: blank3 as THREE.Data3DTexture }, uVolMin: { value: new THREE.Vector3() }, uVolInv: { value: new THREE.Vector3(1, 1, 1) },
@@ -14,7 +16,8 @@ export const U = {
   uAlb: { value: null as THREE.Texture }, uNrm: { value: null as THREE.Texture }, uDet: { value: null as THREE.Texture }, uSize: { value: layers.map((l) => l.size) }, uShift: { value: shifts().map((v) => new THREE.Vector2(...v)) }, uFlash: { value: new THREE.Vector4(0, 0, 0, 0) }, uSun: { value: new THREE.Vector3(0, 0, 0) }, uLevel,
   /** sunshine, only where an area has it (Sun.ts): direction, colour, how clear the sky is, what is left of the light from the clouds */ uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Vector3() }, uSunny: { value: 0 }, uSky: { value: new THREE.Vector3(1, 1, 1) }, /** LEVEL 5: sunlight thrown back by the ground */ uBounce: { value: new THREE.Vector3() }, /** LEVEL 5: how the paving is laid, 1 = in bays with dark bands */ uPave: { value: 0 }, uSunM: { value: new THREE.Matrix4() }, uSunMap: { value: null as THREE.Texture }, /** the same for what moves (LEVEL 4). uDynOn: one texel, 0 = off */ uDynM: { value: new THREE.Matrix4() }, uDynMap: { value: null as THREE.Texture }, uDynOn: { value: 0 },
   /** how well this part of the city is looked after: 0 is Cheung Lok Street */ uCare: { value: 0 }, uRd: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uLn: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) },
-  uLum: { value: layers.map(() => new THREE.Vector4(0.3, 2, 1, 2)) }, /** footprints and tyre marks round the camera: r pressed, g pushed up. uTrackW: centre, half size, on */ uTrack: { value: null as THREE.Texture }, uTrackW: { value: new THREE.Vector4(0, 0, 16, 0) },
+  uPom: { value: layers.map((l) => DEEP[l.name] ?? 0) }, uLum: { value: layers.map(() => new THREE.Vector4(0.3, 2, 1, 2)) }, /** footprints and tyre marks round the camera: r pressed, g pushed up. uTrackW: centre, half size, on */ uTrack: { value: null as THREE.Texture }, uTrackW: { value: new THREE.Vector4(0, 0, 16, 0) },
+  /** LEVEL 5: the picture of the place that is being faded in, how far, and the boxes (middle, low, high) both pictures were taken in (Probes.ts) */ uEnvB: { value: null as THREE.Texture }, uEnvK: { value: 0 }, uPbOn: { value: 0 }, uPbA: { value: [0, 1, 2].map(() => new THREE.Vector3(-1, -1, -1)) }, uPbB: { value: [0, 1, 2].map(() => new THREE.Vector3(-1, -1, -1)) }, uPbL: { value: new THREE.Vector2(-1, -1) },
 };
 const COMMON = /* glsl */ `
 uniform highp sampler3D uVolR,uVolG,uVolB; uniform vec3 uVolMin,uVolInv,uSun,uSunD,uSunC,uSky,uBounce; uniform mat4 uSunM,uDynM; uniform highp sampler2DShadow uSunMap,uDynMap; uniform float uDynOn; uniform float uTime,uWet,uRain,uNight,uLevel; uniform vec4 uFlash; varying vec3 vW; varying vec3 vWN;
@@ -34,9 +37,13 @@ const WNORM = `\nvec3 hkN=objectNormal;\n#ifdef USE_INSTANCING\nhkN=mat3(instanc
 // Adds volume light to three's own lighting, after its analytic lights.
 const LIGHT = (extra = '', ground = false) => /* glsl */ `
 #include <lights_fragment_end>
-{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),wv=inverseTransformDirection(geometryViewDir,viewMatrix),E,dir,Ld,avg; hkVol(vW+normalize(vWN)*.5,wn,E,dir,Ld,avg); float hkOcc=1.; E*=uSky; hkDay(E,wn,vW,avg);
+{ vec3 wn=inverseTransformDirection(geometryNormal,viewMatrix),wv=inverseTransformDirection(geometryViewDir,viewMatrix),E,dir,Ld,avg; hkVol(vW+normalize(vWN)*.5,wn,E,dir,Ld,avg); float hkOcc=1.,hkCv=1.; E*=uSky; hkDay(E,wn,vW,avg);
  ${extra}
- reflectedLight.indirectDiffuse+=E*hkOcc*material.diffuseColor*1.05; float lumE=dot(avg,vec3(.3,.59,.11)); reflectedLight.indirectSpecular*=clamp(lumE*3.5+.03,0.,1.15);
+ reflectedLight.indirectDiffuse+=E*hkOcc*material.diffuseColor*1.05; float lumE=dot(avg,vec3(.3,.59,.11)); float hkEs=clamp(lumE*3.5+.03,0.,1.15);
+#ifdef USE_ENVMAP
+ if(uPbOn>.5){ /* the picture was taken here: only the difference in light between there and here counts */ vec2 q=vec2(uPbL.x<0.?hkEs:clamp((lumE+.02)/(uPbL.x+.02),.12,1.5),clamp((lumE+.02)/(uPbL.y+.02),.12,1.5)); hkEs=mix(q.x,q.y,uEnvK); }
+#endif
+ reflectedLight.indirectSpecular*=hkEs*hkCv;
  reflectedLight.directSpecular+=hkSpec(wn,wv,dir,material.specularColor,max(material.roughness,.22))*Ld*hkOcc*.55;
  if(uSunC.g>.001){ float nl=max(dot(wn,uSunD),0.); if(nl>0.){ float sh=hkSunlit(vW,normalize(vWN)); if(uDynOn>0.){ if(sh>.001){ float fa,mv=hkMoving(vW,normalize(vWN),fa); sh*=mv;${ground ? ' if(fa>.001) sh*=mix(1.,hkActor(vW,uSunD),fa);' : ''} } }${ground ? ' else sh*=hkActor(vW,uSunD);' : ''} 
 #ifdef HK_BODY
@@ -53,14 +60,21 @@ const LIGHT = (extra = '', ground = false) => /* glsl */ `
  }
  vec3 fl=uFlash.xyz-vW; float fd=dot(fl,fl); reflectedLight.directDiffuse+=material.diffuseColor*vec3(1.,.72,.42)*uFlash.w*max(dot(wn,normalize(fl)),.1)/(1.+fd*.7); }
 `;
+/** mirrors the two pictures in turn, each from its own box */
+const ENV = /* glsl */ `uniform samplerCube uEnvB; uniform float uEnvK,uPbOn; uniform vec3 uPbA[3],uPbB[3]; uniform vec2 uPbL;
+vec3 hkBox(vec3 r,vec3 b[3]){ if(b[2].x<b[1].x) return r; vec3 m=step(b[1]-.05,vW)*step(vW,b[2]+.05); if(m.x*m.y*m.z<.5) return r; vec3 s=mix(vec3(-1.),vec3(1.),step(0.,r)),q=(mix(b[1],b[2],step(0.,r))-vW)/(s*max(abs(r),vec3(1e-4))); return vW+r*max(min(q.x,min(q.y,q.z)),0.)-b[0]; }
+vec4 hkEnv(vec3 r,float lod){ vec4 a=textureLod(envMap,envMapRotation*hkBox(r,uPbA),lod); if(uEnvK>0.) a=mix(a,textureLod(uEnvB,envMapRotation*hkBox(r,uPbB),lod),uEnvK); return a; }
+`;
+/** three's own look at the surroundings, but through hkEnv */
+const ENVPARS = '#if defined(USE_ENVMAP) && defined(ENVMAP_TYPE_PMREM)\n' + ENV + '#endif\n' + THREE.ShaderChunk.envmap_physical_pars_fragment.replace(/textureLod\( envMap, envMapRotation \* (\w+), /g, 'hkEnv($1,').replace('return PI * envMapColor.rgb * envMapIntensity;', 'return PI * envMapColor.rgb * envMapIntensity * (uPbOn>.5?mix(uPbL.x<0.?1.:.3,.3,uEnvK):1.); /* the light grid already has most of it */');
 function patch(m: THREE.MeshStandardMaterial, key: string, fn: (s: any) => void) {
-  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDECL + '//HK\n').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>').replace('#include <defaultnormal_vertex>', WNORM + '#include <defaultnormal_vertex>').replace('#include <project_vertex>', WORLD + '#include <project_vertex>'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + '//HK\n'); fn(s); };
+  m.onBeforeCompile = (s) => { Object.assign(s.uniforms, U); s.fragmentShader = s.fragmentShader.replace('#include <envmap_physical_pars_fragment>', ENVPARS); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VDECL + '//HK\n').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>').replace('#include <defaultnormal_vertex>', WNORM + '#include <defaultnormal_vertex>').replace('#include <project_vertex>', WORLD + '#include <project_vertex>'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + COMMON + '//HK\n'); fn(s); };
   m.customProgramCacheKey = () => 'hk-' + key; return m;
 }
 const TBN = `mat3 hkTBN(vec3 n,vec3 p,vec2 uv){ vec3 a=dFdx(p),b=dFdy(p); vec2 c=dFdx(uv),d=dFdy(uv); vec3 q=cross(b,n),r=cross(n,a); vec3 T=q*c.x+r*d.x,B=q*c.y+r*d.y; float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-20)); return mat3(T*k,B*k,n); }\n`;
 // attributes: aLay (layer), aTint (rgb tint, a = exposure to weather)
 const SURF_V = `attribute vec4 aEd; varying vec4 vEd; attribute float aLay; attribute vec4 aTint; flat varying float vLay; varying vec4 vTint; varying vec2 vU;\n`;
-const SURF_F = `uniform highp sampler2DArray uAlb,uNrm; uniform float uSize[${layers.length}]; uniform sampler2D uMask,uPuddle; flat varying float vLay; varying vec4 vTint; varying vec2 vU; float hkRough; vec3 hkNs; float hkPud; float hkWetF;\n` + TBN;
+const SURF_F = `uniform highp sampler2DArray uAlb,uNrm; uniform float uSize[${layers.length}]; uniform sampler2D uMask,uPuddle; flat varying float vLay; varying vec4 vTint; varying vec2 vU; float hkCav=1.; float hkRough; vec3 hkNs; float hkPud; float hkWetF;\n` + TBN;
 const SURF_MAP = (ground: boolean, prop: boolean) => /* glsl */ `
 { int li=int(vLay+.5); vec2 q=vU/uSize[li]; vec3 al=vec3(.25),nr=vec3(.5); if(uLevel<2.5){ /* LEVEL 3 reads them itself, twice */ al=texture(uAlb,vec3(q,vLay)).rgb; nr=texture(uNrm,vec3(q,vLay)).rgb; al*=al; /* stored sRGB-ish */ }
  vec3 an=abs(vWN); vec2 wq=an.y>.6?vW.xz:(an.x>.6?vW.zy:vW.xy);
@@ -89,8 +103,8 @@ export function surfaceMaterial(ground = false, prop = false, two = false) {
     s.vertexShader = s.vertexShader.replace('//HK', '//HK\n' + (ground ? 'uniform float uLevel;' : '') + SURF_V).replace('#include <begin_vertex>', '#include <begin_vertex>\nvEd=aEd*vec4(.002);vLay=aLay;vTint=aTint;vU=uv;' + (ground ? 'if(uLevel>4.5) vU=vec2(position.x,-position.z); /* one sheet of paving from end to end */' : ''));
     if (prop) { s.vertexShader = s.vertexShader.replace('//HK', '//HK\nattribute vec4 aInst; attribute mat4 aM; flat varying float vFade;').replace('#include <beginnormal_vertex>', 'vec3 hkS=vec3(length(aM[0].xyz),length(aM[1].xyz),length(aM[2].xyz)); vec3 objectNormal=normalize(mat3(aM)*(normal/(hkS*hkS)));').replace('#include <begin_vertex>', 'vec3 transformed=(aM*vec4(position,1.)).xyz;').replace('vU=uv;', 'float hkA=floor((uv.x+32.)/64.); vU=(uv-vec2(hkA*64.,0.))*(hkA>1.5?hkS.xz:hkA>.5?hkS.zy:hkS.xy)+aM[3].xz*.37;').replace('vTint=aTint;', 'vTint=vec4(aTint.rgb*(aTint.a<0.?vec3(1.):aInst.rgb),abs(aTint.a)); vFade=aInst.a;'); s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\nflat varying float vFade;').replace('#include <map_fragment>', 'if(vFade<1.){ float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(vFade>0.?ig>=vFade:ig<-vFade) discard; }\n#include <map_fragment>'); }
     s.fragmentShader = s.fragmentShader.replace('//HK', '//HK\n' + SURF_F + LAYER_DECL + LAYER_FN + (ground ? ACT + REFL : '')).replace('#include <map_fragment>', SURF_MAP(ground, prop)).replace('#include <roughnessmap_fragment>', 'float roughnessFactor=hkRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor=uLevel>1.5?hkMet:(vLay>10.5&&vLay<12.5)?.55:0.;')
-      .replace('#include <normal_fragment_maps>', `normal=normalize(hkTBN(normal,-vViewPosition,vU)*vec3(hkNs.xy*${ground ? '.9' : '1.1'},1.)); if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBump); if(!(dot(normal,normal)>.5)) normal=normalize(vNormal); /* a surface seen edge-on has no slope to work with */`)
-      .replace('#include <lights_fragment_end>', LIGHT(ground ? `hkOcc=hkActor(vW,dir); if(uReflOn>.001){ float nv=max(dot(wn,wv),0.); float F=.03+.97*pow(1.-nv,5.); float k=F*mix(.35,1.,hkPud)*(1.-smoothstep(.12,.62,material.roughness))*hkWetF; if(k+hkPud>.0005) reflectedLight.indirectSpecular+=hkReflect(wn-normalize(vWN),material.roughness)*min(k*1.5+hkPud*.03,1.)*mix(hkOcc,1.,.45)*uReflOn; }` : '', ground));
+      .replace('#include <normal_fragment_maps>', `normal=normalize(hkTBN(normal,-vViewPosition,vU)*vec3(hkNs.xy*${ground ? '.9' : '1.1'},1.)); if(uLevel>1.5) normal=hkRelief(normal,-vViewPosition,hkBump); if(!(dot(normal,normal)>.5)) normal=normalize(vNormal); /* a surface seen edge-on has no slope to work with */ if(uLevel>4.5){ /* relief finer than a pixel does not vanish, it makes the shine wider: no glitter far away */ vec3 a=dFdx(normal),b=dFdy(normal); roughnessFactor=sqrt(min(1.,roughnessFactor*roughnessFactor+min((dot(a,a)+dot(b,b))*.5,.16))); }`)
+      .replace('#include <lights_fragment_end>', LIGHT(ground ? `hkOcc=hkActor(vW,dir); if(uReflOn>.001){ float nv=max(dot(wn,wv),0.); float F=.03+.97*pow(1.-nv,5.); float k=F*mix(.35,1.,hkPud)*(1.-smoothstep(.12,.62,material.roughness))*hkWetF; if(k+hkPud>.0005) reflectedLight.indirectSpecular+=hkReflect(wn-normalize(vWN),material.roughness)*min(k*1.5+hkPud*.03,1.)*mix(hkOcc,1.,.45)*uReflOn; }` : 'hkOcc*=mix(1.,hkCav,.45); hkCv=hkCav;', ground));
   });
 }
 /** foliage cut out of a picture (LEVEL 4). aTint: colour, and how open to the sky this twig is. Light also comes through from behind */

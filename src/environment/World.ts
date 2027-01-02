@@ -26,7 +26,7 @@ export class World {
   warm() { const d = this.detail, vis = d.root.visible; d.root.visible = d.warming = true; this.b.show(false); return () => { d.root.visible = vis; d.warming = false; this.b.show(vis); }; }
   private env: THREE.Texture[] = []; private shown = 0;
   /** how much of the day has come, 0 to 1. Dusk and dawn move in small steps, because each one mixes the light grid again */
-  /** the picture that shiny things mirror; at LEVEL 5 the street has one without the sky showing through its floor */ reflect() { this.scene.environment = this.vol.day > 0.5 ? (at(5) && this.env[2]) || this.env[1] : this.env[0]; }
+  /** the picture that shiny things mirror; at LEVEL 5 the street has one without the sky showing through its floor */ /** LEVEL 5 hangs up its own pictures (Probes.ts) */ own = false; reflect() { if (this.own) return; this.scene.environment = this.vol.day > 0.5 ? (at(5) && this.env[2]) || this.env[1] : this.env[0]; }
   daylight(k: number, now = false) { const q = Math.round(k * 48) / 48; this.vol.setDay(q, now); if (!now) this.vol.mix(); const d = this.vol.day; if (d == this.shown) return; this.shown = d; U.uNight.value = 1 - d; this.reflect(); for (const f of this.onDay) f(d); } onDay: ((day: number) => void)[] = [];
   private makeSky() {
     this.skyU = { uTime: U.uTime, uNight: U.uNight, uRain: U.uRain, uCloud: { value: 0.8 }, uSunny: U.uSunny, uSunD: U.uSunD };
