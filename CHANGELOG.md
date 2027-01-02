@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.8.0
+
+Chungking Mansions, and a fight all the way up it.
+
+**Chungking Mansions** (MTR from Cheung Lok Street or the harbour)
+
+- Nathan Road outside, and a building you can walk from the arcade to the roof: ground-floor arcade of money changers, saris, watches, spices and curry counters; the messes on the first floor; a garment workshop on the second; Auntie Mei's guesthouse on the third, with a room to sleep and save in; the Double Nine club on the fourth; and the back of the big letters on the roof. Lifts and a real staircase join them.
+- Everything in it is made in code. No new pictures or models from outside.
+
+**Missions**
+
+- **Stairs Only 行樓梯:** the lifts are dead and the Pineapple King is at the top. Shoot your way up, floor by floor: gates on the landings, milk tea and rounds on the half landings, a phone call in the guesthouse corridor, a talk over a tin of fruit, and the King on the roof in the rain with a rifle. Each floor is a checkpoint, so dying or closing the page starts you on that floor again.
+- **Pineapple 菠蘿:** a suitcase in room 3-09, and a polite man who would like it back.
+- **Room Service 送上門:** boxes of curry for the other floors, as often as you like.
+
+**Fixed**
+
+- Rubbish bags at LEVEL 5 were about four times too big everywhere in the city.
+- An area with a sign its lettering sheet does not hold no longer stops the game from loading.
+
+**Tests**
+
+- New parts `area mansions` and `stairs only`, which plays the whole climb in three pieces.
+
 ## 0.7.0
 
 Fighting, from the ground up, and a first scene with some mouth on it.

@@ -7,7 +7,7 @@
 | 3 District | Playable: one street, market, lanes, five interiors, roofs, car park |
 | 4 The Red Envelope | Playable from start to finish |
 | 5 Sandbox | First version: two repeatable jobs, one turf, shops, police, ranks |
-| 6 Expansion | Started: the Tsim Sha Tsui waterfront, reached by underground |
+| 6 Expansion | Started: the harbour, the island and Chungking Mansions, with its own missions |
 
 ## Known issues
 
@@ -21,6 +21,8 @@
 - At LEVEL 5 the clutter is placed by rule, not by an artist, and the clothes are drawn on bodies of eleven shapes: no loose skirts, open jackets or creases that follow the movement.
 - The shadow that trees throw is fixed at load, so it does not follow the breeze. Street lamps light people but throw no shadow of them.
 - At LEVEL 0 the advert on the side of the bus is squashed until it cannot be read. LEVEL 1 fixes it.
+
+- Chungking Mansions is known for the many South Asian and African people who live and work there. The crowd models all look East Asian, so the building is missing most of its real faces.
 
 **Play**
 - Dialogue is subtitled, with no recorded voices. The crowd murmur is generic, not Cantonese.
@@ -39,4 +41,4 @@
 2. Bring Uncle Fai, the gunman in the suit and the most common passers-by up to the standard of the leads.
 3. Artist-quality taxi, minibus and bus.
 4. Voices, then a second story mission.
-5. Hong Kong before the handover: six places are in. Next: trams and ferries that move, the story carried into the new places, then streaming between them.
+5. Hong Kong before the handover: seven places are in. Next: an underground station and train to ride, trams and ferries that move, the story carried into the new places, then streaming between them.

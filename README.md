@@ -24,6 +24,7 @@ All pictures are frames from the running game at the High preset (`tools/dev/scr
 
 - **One dense district:** a commercial street, night market, service lanes, noodle shop, cha chaan teng, mahjong parlour, Kit's flat, a rooftop route and a car park, all connected and entered without loading.
 - **The harbour:** the Tsim Sha Tsui waterfront in the summer of 1996, with the Star Ferry, the Clock Tower, the Peninsula, Nathan Road, a tailor and dai pai dongs. Take the underground from Cheung Lok Street in free roam.
+- **Chungking Mansions:** Nathan Road, the arcade, five floors, a staircase and the roof. Three jobs start here, among them **Stairs Only**: the lifts are dead, the boss is at the top, and you shoot your way up. Take the underground.
 - **The island:** Aberdeen with its fish market, sampans, floating restaurant and hillside cemetery, Victoria Peak with the city below and the jungle path of Lugard Road, the beach at Repulse Bay, and Happy Valley, where you can bet on a horse race and watch it being run. Take the ferry from Tsim Sha Tsui, then the bus.
 - **The Red Envelope:** the first mission, from the opening scene to an offer from Kwan. Dialogue choices, a brawl, a shootout, three ways out, seven checkpoints, failure and restart.
 - **After it:** free roam with food, clothes, an arms dealer, a bed to save in, two repeatable jobs, turf to take, police attention and ranks.

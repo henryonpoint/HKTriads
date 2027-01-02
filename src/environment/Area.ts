@@ -6,6 +6,7 @@ import type { Director } from '../missions/Director';
 import type { Game } from '../core/Game';
 import type { World } from './World';
 import { harbour } from './Harbour';
+import { mansions } from './Mansions';
 import { aberdeen } from './Aberdeen';
 import { peak } from './Peak';
 import { beach } from './Beach';
@@ -29,4 +30,4 @@ export interface Area {
   /** people with a name who live here: id, model, name, colour of the clothes */ cast: [string, string, string, string][];
   update?(g: Game, dt: number): void; sound?(g: Game): void; roam(M: Director): Promise<void>; /** loudness of the traffic bed */ traffic: number;
 }
-export const AREAS: Record<string, Area> = { harbour, aberdeen, peak, beach, valley };
+export const AREAS: Record<string, Area> = { mansions, harbour, aberdeen, peak, beach, valley };
